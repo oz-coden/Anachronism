@@ -1,5 +1,7 @@
 package com.oz_coden.anachronism.future;
 
+import com.oz_coden.anachronism.ModAudio;
+
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -241,6 +243,7 @@ public final class StrawBeds {
             return;
         }
 
+        ModAudio.block(level, head, "block.straw_bed.break_leave");
         BlockState footState = level.getBlockState(foot);
         if (footState.is(bed)
                 && footState.getValue(BedBlock.PART) == BedPart.FOOT
@@ -275,7 +278,7 @@ public final class StrawBeds {
         private StrawBedBlock() {
             super(DyeColor.YELLOW, BlockBehaviour.Properties.copy(Blocks.WHITE_BED)
                     .strength(0.2F)
-                    .sound(SoundType.GRASS)
+                    .sound(ModAudio.type("block.straw_bed", SoundType.GRASS))
                     .noOcclusion());
         }
 

@@ -1,5 +1,7 @@
 package com.oz_coden.anachronism.future;
 
+import com.oz_coden.anachronism.ModAudio;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -95,7 +97,9 @@ public final class ShelfBlock extends BaseEntityBlock {
         }
         boolean powered = level.hasNeighborSignal(pos);
         if (state.getValue(POWERED) != powered) {
-            level.setBlock(pos, state.setValue(POWERED, powered), Block.UPDATE_ALL);
+            if (level.setBlock(pos, state.setValue(POWERED, powered), Block.UPDATE_ALL)) {
+                ModAudio.block(level, pos, powered ? "block.shelf.activate" : "block.shelf.deactivate");
+            }
         }
     }
 
@@ -115,7 +119,10 @@ public final class ShelfBlock extends BaseEntityBlock {
             return InteractionResult.PASS;
         }
         int slot = getHitSlot(state, pos, hit.getLocation());
+        boolean placing = shelf.getItem(slot).isEmpty() && !player.getMainHandItem().isEmpty();
         if (ShelfSwap.use(serverPlayer, shelf, slot)) {
+            ModAudio.block(level, pos, state.getValue(POWERED) ? "block.shelf.multi_swap"
+                    : placing ? "block.shelf.place_item" : "block.shelf.single_swap");
             shelf.sync();
             return InteractionResult.CONSUME;
         }

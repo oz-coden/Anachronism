@@ -1,5 +1,7 @@
 package com.oz_coden.anachronism.bundle;
 
+import com.oz_coden.anachronism.ModAudio;
+
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
@@ -32,13 +34,20 @@ public final class SelectableBundleItem extends Item {
             return true;
         }
 
+        int before = BundleStore.weight(bag);
         ItemStack target = slot.getItem();
+        boolean inserting = !target.isEmpty();
         if (target.isEmpty()) {
             if (BundleNetwork.authorizeExtraction(player, slot, bag, true)) {
                 extractToSlot(bag, slot);
             }
         } else if (canStore(target) && slot.mayPickup(player)) {
             insertFromSlot(bag, slot, target, player);
+        }
+        int after = BundleStore.weight(bag);
+        if (after != before || inserting) {
+            ModAudio.play(player, after > before ? "item.bundle.insert"
+                    : after < before ? "item.bundle.remove_one" : "item.bundle.insert_fail");
         }
         return true;
     }
@@ -84,10 +93,12 @@ public final class SelectableBundleItem extends Item {
             updatedCursor = preview;
         } else {
             if (!canStore(carried)) {
+                ModAudio.play(player, "item.bundle.insert_fail");
                 return true;
             }
             int accepted = BundleStore.insert(updatedBag, carried.copy());
             if (accepted <= 0 || accepted > carried.getCount()) {
+                ModAudio.play(player, "item.bundle.insert_fail");
                 return true;
             }
             updatedCursor = carried.copy();
@@ -112,6 +123,8 @@ public final class SelectableBundleItem extends Item {
         if (!ItemStack.matches(slot.getItem(), updatedBag)) {
             slot.set(bag);
             access.set(originalCursor);
+        } else {
+            ModAudio.play(player, originalCursor.isEmpty() ? "item.bundle.remove_one" : "item.bundle.insert");
         }
         return true;
     }

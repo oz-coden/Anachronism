@@ -1,7 +1,6 @@
 package com.oz_coden.anachronism;
 
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.Items;
@@ -51,8 +50,7 @@ public enum CopperArmorMaterial implements ArmorMaterial {
 
     @Override
     public SoundEvent getEquipSound() {
-        // Reuse the vanilla metallic armor equip sound.
-        return SoundEvents.ARMOR_EQUIP_IRON;
+        return ModAudio.get("item.armor.equip_copper");
     }
 
     @Override

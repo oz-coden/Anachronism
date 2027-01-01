@@ -1,5 +1,7 @@
 package com.oz_coden.anachronism.combat;
 
+import com.oz_coden.anachronism.ModAudio;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -269,6 +271,7 @@ public final class SpearEvents {
         }
         double speed = closingSpeed(player, target, state);
         double bonus = SpearMath.bonus(speed, THRUST_THRESHOLD, THRUST_MULTIPLIER, THRUST_CAP);
+        ModAudio.play(player, ((SpearItem) stack.getItem()).sound("attack"));
         state.nextThrust = clock + THRUST_COOLDOWN;
         player.resetAttackStrengthTicker();
         strike(player, stack, target, state, bonus, false);
@@ -496,6 +499,7 @@ public final class SpearEvents {
             if (!applyHit(player, target, (float) damage)) {
                 return;
             }
+            if (stack.getItem() instanceof SpearItem spear) ModAudio.play(target, spear.sound("hit"));
             player.setLastHurtMob(target);
             boolean lunge = !charging && tryLunge(player, stack, state);
             if (!stack.isEmpty() && player.getMainHandItem() == stack) {
@@ -540,6 +544,7 @@ public final class SpearEvents {
             return false;
         }
         state.nextLunge = clock + LUNGE_COOLDOWN;
+        ModAudio.play(player, "item.spear.lunge");
         if (!creative) {
             player.causeFoodExhaustion(0.2F * (level + 1));
         }

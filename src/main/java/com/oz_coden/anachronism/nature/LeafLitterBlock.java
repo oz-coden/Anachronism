@@ -1,5 +1,7 @@
 package com.oz_coden.anachronism.nature;
 
+import com.oz_coden.anachronism.ModAudio;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -38,7 +40,7 @@ public class LeafLitterBlock extends Block {
                 .noCollission()
                 .noOcclusion()
                 .instabreak()
-                .sound(SoundType.GRASS)
+                .sound(ModAudio.type("block.leaf_litter", SoundType.GRASS))
                 .replaceable());
         registerDefaultState(stateDefinition.any()
                 .setValue(AMOUNT, 1)

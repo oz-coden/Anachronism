@@ -1,5 +1,7 @@
 package com.oz_coden.anachronism.cushion;
 
+import com.oz_coden.anachronism.ModAudio;
+
 import java.util.List;
 
 import net.minecraft.core.BlockPos;
@@ -76,7 +78,15 @@ final class CushionSeat extends Entity {
         if (seat.isRemoved() || !(level.getBlockState(pos).getBlock() instanceof CushionBlock)
                 || !player.startRiding(seat)) {
             seat.close();
+        } else {
+            ModAudio.block(level, pos, "entity.cushion.sit");
         }
+    }
+
+    @Override
+    protected void removePassenger(Entity passenger) {
+        super.removePassenger(passenger);
+        if (passenger instanceof Player) ModAudio.block(level(), blockPosition(), "entity.cushion.get_up");
     }
 
     static void removeAt(ServerLevel level, BlockPos pos) {

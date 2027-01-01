@@ -1,5 +1,7 @@
 package com.oz_coden.anachronism.future;
 
+import com.oz_coden.anachronism.ModAudio;
+
 import java.util.Optional;
 
 import net.minecraft.core.BlockPos;
@@ -37,27 +39,28 @@ public final class CraftLogic {
 
         RUNNING.set(Boolean.TRUE);
         try {
-            craftOnce(level, crafter);
+            boolean success = craftOnce(level, crafter);
+            ModAudio.block(level, crafter.getBlockPos(), success ? "block.crafter.craft" : "block.crafter.fail");
         } finally {
             RUNNING.remove();
         }
     }
 
-    private static void craftOnce(ServerLevel level, CrafterEntity crafter) {
+    private static boolean craftOnce(ServerLevel level, CrafterEntity crafter) {
         BlockPos origin = crafter.getBlockPos();
         if (!isCurrent(level, origin, crafter)) {
-            return;
+            return false;
         }
 
         BlockState state = level.getBlockState(origin);
         if (!(state.getBlock() instanceof CrafterBlock)) {
-            return;
+            return false;
         }
 
         Direction facing = state.getValue(CrafterBlock.FACING);
         BlockPos destination = origin.relative(facing);
         if (!level.hasChunkAt(destination)) {
-            return;
+            return false;
         }
 
         NonNullList<ItemStack> snapshot = NonNullList.withSize(SIZE, ItemStack.EMPTY);
@@ -72,7 +75,7 @@ public final class CraftLogic {
                 continue;
             }
             if (disabled[slot]) {
-                return;
+                return false;
             }
 
             occupied = true;
@@ -81,27 +84,27 @@ public final class CraftLogic {
         }
 
         if (!occupied) {
-            return;
+            return false;
         }
 
         Optional<CraftingRecipe> match = level.getRecipeManager().getRecipeFor(
                 RecipeType.CRAFTING, grid, level);
         if (match.isEmpty() || !matchesSnapshot(grid, snapshot)) {
-            return;
+            return false;
         }
 
         CraftingRecipe recipe = match.get();
         // Map scaling needs the player crafting callback to finalize the map.
-        if (recipe instanceof net.minecraft.world.item.crafting.MapExtendingRecipe) return;
+        if (recipe instanceof net.minecraft.world.item.crafting.MapExtendingRecipe) return false;
         ItemStack result = recipe.assemble(grid, level.registryAccess()).copy();
         if (result.isEmpty() || !result.getItem().isEnabled(level.enabledFeatures())
                 || !matchesSnapshot(grid, snapshot)) {
-            return;
+            return false;
         }
 
         NonNullList<ItemStack> remaining = recipe.getRemainingItems(grid);
         if (remaining.size() != SIZE || !matchesSnapshot(grid, snapshot)) {
-            return;
+            return false;
         }
 
         NonNullList<ItemStack> remainders = NonNullList.withSize(SIZE, ItemStack.EMPTY);
@@ -109,7 +112,7 @@ public final class CraftLogic {
             ItemStack remainder = remaining.get(slot);
             if (!remainder.isEmpty()) {
                 if (!remainder.getItem().isEnabled(level.enabledFeatures())) {
-                    return;
+                    return false;
                 }
                 remainders.set(slot, remainder.copy());
             }
@@ -117,12 +120,12 @@ public final class CraftLogic {
 
         // Recipe callbacks have finished. Revalidate all live inputs before committing.
         if (!isCurrent(level, origin, crafter) || !level.hasChunkAt(destination)) {
-            return;
+            return false;
         }
         BlockState current = level.getBlockState(origin);
         if (current.getBlock() != state.getBlock()
                 || current.getValue(CrafterBlock.FACING) != facing) {
-            return;
+            return false;
         }
 
         ItemStack[] live = new ItemStack[SIZE];
@@ -130,13 +133,13 @@ public final class CraftLogic {
             ItemStack input = crafter.getItem(slot);
             if (crafter.disabled(slot) != disabled[slot]
                     || !ItemStack.matches(input, snapshot.get(slot))) {
-                return;
+                return false;
             }
             if (!input.isEmpty()) {
                 // Reject accidentally shared mutable stacks rather than consuming twice.
                 for (int previous = 0; previous < slot; previous++) {
                     if (live[previous] == input) {
-                        return;
+                        return false;
                     }
                 }
                 live[slot] = input;
@@ -158,6 +161,7 @@ public final class CraftLogic {
                 emit(level, crafter, origin, destination, facing, remainder);
             }
         }
+        return true;
     }
 
     private static boolean isCurrent(ServerLevel level, BlockPos pos, CrafterEntity crafter) {

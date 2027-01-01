@@ -1,5 +1,7 @@
 package com.oz_coden.anachronism.wind;
 
+import com.oz_coden.anachronism.ModAudio;
+
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -83,6 +85,7 @@ public final class OminousBottleItem extends Item {
         if (!(consumer instanceof Player player) || !player.getAbilities().instabuild) {
             stack.shrink(1);
         }
+        ModAudio.play(consumer, "item.ominous_bottle.dispose");
         consumer.gameEvent(GameEvent.DRINK);
         return stack;
     }

@@ -1,8 +1,9 @@
 package com.oz_coden.anachronism.wind;
 
+import com.oz_coden.anachronism.ModAudio;
+
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
@@ -48,7 +49,7 @@ public final class WindChargeItem extends Item {
         }
         user.awardStat(Stats.ITEM_USED.get(this));
         server.playSound(null, user.getX(), user.getY(), user.getZ(),
-                WindKit.GUST.get(), SoundSource.PLAYERS, 0.7F,
+                ModAudio.get("entity.wind_charge.throw"), SoundSource.PLAYERS, 0.7F,
                 0.95F + server.getRandom().nextFloat() * 0.15F);
         return InteractionResultHolder.consume(stack);
     }

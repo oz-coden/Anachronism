@@ -1,5 +1,7 @@
 package com.oz_coden.anachronism.cushion;
 
+import com.oz_coden.anachronism.ModAudio;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -27,7 +29,7 @@ final class CushionBlock extends Block {
         super(BlockBehaviour.Properties.of()
                 .mapColor(color.getMapColor())
                 .strength(0.8F)
-                .sound(SoundType.WOOL)
+                .sound(ModAudio.type("entity.cushion", SoundType.WOOL))
                 .noOcclusion()
                 .ignitedByLava());
     }

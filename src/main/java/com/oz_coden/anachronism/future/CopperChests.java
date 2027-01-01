@@ -1,12 +1,13 @@
 package com.oz_coden.anachronism.future;
 
+import com.oz_coden.anachronism.ModAudio;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.RandomSource;
@@ -371,9 +372,15 @@ public final class CopperChests {
             }
             if (viewers++ == 0) {
                 level.gameEvent(player, net.minecraft.world.level.gameevent.GameEvent.CONTAINER_OPEN, worldPosition);
-                level.playSound(null, worldPosition, SoundEvents.CHEST_OPEN,
+                level.playSound(null, worldPosition, chestSound("open"),
                         SoundSource.BLOCKS, 0.5F, 0.9F + level.random.nextFloat() * 0.1F);
             }
+        }
+
+        private net.minecraft.sounds.SoundEvent chestSound(String action) {
+            String id = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(getBlockState().getBlock()).getPath();
+            String stage = id.contains("oxidized_") ? "oxidized_" : id.contains("weathered_") ? "weathered_" : "";
+            return ModAudio.get("block.copper_chest.copper_chest_" + stage + action);
         }
 
         @Override
@@ -384,7 +391,7 @@ public final class CopperChests {
             }
             if (--viewers == 0) {
                 level.gameEvent(player, net.minecraft.world.level.gameevent.GameEvent.CONTAINER_CLOSE, worldPosition);
-                level.playSound(null, worldPosition, SoundEvents.CHEST_CLOSE,
+                level.playSound(null, worldPosition, chestSound("close"),
                         SoundSource.BLOCKS, 0.5F, 0.9F + level.random.nextFloat() * 0.1F);
             }
         }

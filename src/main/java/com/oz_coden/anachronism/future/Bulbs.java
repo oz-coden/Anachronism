@@ -1,8 +1,9 @@
 package com.oz_coden.anachronism.future;
 
+import com.oz_coden.anachronism.ModAudio;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
@@ -33,6 +34,7 @@ public final class Bulbs {
 
         BlockBehaviour.Properties properties = BlockBehaviour.Properties
                 .copy(Blocks.WAXED_COPPER_BLOCK)
+                .sound(ModAudio.type("block.copper_bulb", net.minecraft.world.level.block.SoundType.COPPER))
                 .lightLevel(state -> state.getValue(BulbBlock.LIT) ? brightness : 0)
                 .isRedstoneConductor((state, level, pos) -> false);
 
@@ -91,7 +93,7 @@ public final class Bulbs {
             }
 
             if (level.setBlock(pos, next, Block.UPDATE_ALL) && powered) {
-                level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS,
+                level.playSound(null, pos, ModAudio.get("block.copper_bulb.toggle"), SoundSource.BLOCKS,
                         0.3F, next.getValue(LIT) ? 0.6F : 0.5F);
             }
         }

@@ -12,25 +12,25 @@ public class TuffBricks {
     public static void register(BrickCatalog c) {
         RegistryObject<Block> bricks = c.add(
             "tuff_bricks",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.TUFF))
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.TUFF).sound(ModAudio.type("block.tuff_bricks", net.minecraft.world.level.block.SoundType.TUFF)))
         );
 
         c.add(
             "tuff_brick_slab",
-            () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.TUFF))
+            () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.TUFF).sound(ModAudio.type("block.tuff_bricks", net.minecraft.world.level.block.SoundType.TUFF)))
         );
 
         c.add(
             "tuff_brick_stairs",
             () -> new StairBlock(
                 () -> bricks.get().defaultBlockState(),
-                BlockBehaviour.Properties.copy(Blocks.TUFF)
+                BlockBehaviour.Properties.copy(Blocks.TUFF).sound(ModAudio.type("block.tuff_bricks", net.minecraft.world.level.block.SoundType.TUFF))
             )
         );
 
         c.add(
             "tuff_brick_wall",
-            () -> new WallBlock(BlockBehaviour.Properties.copy(Blocks.TUFF))
+            () -> new WallBlock(BlockBehaviour.Properties.copy(Blocks.TUFF).sound(ModAudio.type("block.tuff_bricks", net.minecraft.world.level.block.SoundType.TUFF)))
         );
     }
 }

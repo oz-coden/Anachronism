@@ -1,1 +1,506 @@
-{"gust":{"sounds":["anachronism:gust"]}}
+{
+  "entity.wind_charge.wind_burst": {
+    "sounds": [
+      "anachronism:gust"
+    ]
+  },
+  "item.mace.smash_air": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:entity.player.attack.knockback"
+      }
+    ]
+  },
+  "item.mace.smash_ground": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:entity.player.attack.knockback"
+      }
+    ]
+  },
+  "item.mace.smash_ground_heavy": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.anvil.land"
+      }
+    ]
+  },
+  "item.spear.attack": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:entity.player.attack.sweep"
+      }
+    ]
+  },
+  "item.spear.hit": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:entity.player.attack.strong"
+      }
+    ]
+  },
+  "item.spear.lunge": {
+    "sounds": [
+      "anachronism:gust"
+    ]
+  },
+  "item.spear.use": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:entity.player.attack.sweep"
+      }
+    ]
+  },
+  "item.spear.wood.attack": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:entity.player.attack.sweep"
+      }
+    ]
+  },
+  "item.spear.wood.hit": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:entity.player.attack.strong"
+      }
+    ]
+  },
+  "item.spear.wood.use": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:entity.player.attack.sweep"
+      }
+    ]
+  },
+  "entity.breeze.charge": {
+    "sounds": [
+      "anachronism:gust"
+    ]
+  },
+  "entity.breeze.death": {
+    "sounds": [
+      "anachronism:gust"
+    ]
+  },
+  "entity.breeze.deflect": {
+    "sounds": [
+      "anachronism:gust"
+    ]
+  },
+  "entity.breeze.hurt": {
+    "sounds": [
+      "anachronism:gust"
+    ]
+  },
+  "entity.breeze.idle": {
+    "sounds": [
+      "anachronism:gust"
+    ]
+  },
+  "entity.breeze.idle_air": {
+    "sounds": [
+      "anachronism:gust"
+    ]
+  },
+  "entity.breeze.inhale": {
+    "sounds": [
+      "anachronism:gust"
+    ]
+  },
+  "entity.breeze.jump": {
+    "sounds": [
+      "anachronism:gust"
+    ]
+  },
+  "entity.breeze.land": {
+    "sounds": [
+      "anachronism:gust"
+    ]
+  },
+  "entity.breeze.shoot": {
+    "sounds": [
+      "anachronism:gust"
+    ]
+  },
+  "entity.breeze.slide": {
+    "sounds": [
+      "anachronism:gust"
+    ]
+  },
+  "entity.breeze.whirl": {
+    "sounds": [
+      "anachronism:gust"
+    ]
+  },
+  "entity.breeze.wind_burst": {
+    "sounds": [
+      "anachronism:gust"
+    ]
+  },
+  "block.crafter.craft": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.dispenser.dispense"
+      }
+    ]
+  },
+  "block.crafter.fail": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.dispenser.fail"
+      }
+    ]
+  },
+  "block.shelf.activate": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.wood.place"
+      }
+    ]
+  },
+  "block.shelf.deactivate": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.wood.place"
+      }
+    ]
+  },
+  "block.shelf.multi_swap": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.wood.place"
+      }
+    ]
+  },
+  "block.shelf.place_item": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.wood.place"
+      }
+    ]
+  },
+  "block.shelf.single_swap": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.wood.place"
+      }
+    ]
+  },
+  "item.bundle.drop_contents": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:item.bundle.drop_contents"
+      }
+    ]
+  },
+  "item.bundle.insert": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:item.bundle.insert"
+      }
+    ]
+  },
+  "item.bundle.insert_fail": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.dispenser.fail"
+      }
+    ]
+  },
+  "item.bundle.remove_one": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:item.bundle.remove_one"
+      }
+    ]
+  },
+  "item.ominous_bottle.dispose": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:item.bottle.empty"
+      }
+    ]
+  },
+  "block.copper_bulb.break": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.metal.break"
+      }
+    ]
+  },
+  "block.copper_bulb.place": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.metal.place"
+      }
+    ]
+  },
+  "block.copper_bulb.step": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.metal.step"
+      }
+    ]
+  },
+  "block.copper_bulb.toggle": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.lever.click"
+      }
+    ]
+  },
+  "block.copper_chest.copper_chest_close": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.chest.close"
+      }
+    ]
+  },
+  "block.copper_chest.copper_chest_open": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.chest.open"
+      }
+    ]
+  },
+  "block.copper_chest.copper_chest_oxidized_close": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.chest.close"
+      }
+    ]
+  },
+  "block.copper_chest.copper_chest_oxidized_open": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.chest.open"
+      }
+    ]
+  },
+  "block.copper_chest.copper_chest_weathered_close": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.chest.close"
+      }
+    ]
+  },
+  "block.copper_chest.copper_chest_weathered_open": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.chest.open"
+      }
+    ]
+  },
+  "block.copper_door.toggle": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.lever.click"
+      }
+    ]
+  },
+  "block.copper_grate.break": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.metal.break"
+      }
+    ]
+  },
+  "block.copper_grate.step": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.metal.step"
+      }
+    ]
+  },
+  "block.copper_trapdoor.toggle": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.lever.click"
+      }
+    ]
+  },
+  "item.armor.equip_copper": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:item.armor.equip_iron"
+      }
+    ]
+  },
+  "block.heavy_core.break": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.metal.break"
+      }
+    ]
+  },
+  "block.heavy_core.step": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.metal.step"
+      }
+    ]
+  },
+  "block.leaf_litter.break": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.grass.break"
+      }
+    ]
+  },
+  "block.leaf_litter.place": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.grass.place"
+      }
+    ]
+  },
+  "block.leaf_litter.step": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.grass.step"
+      }
+    ]
+  },
+  "block.straw_bed.break": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.grass.break"
+      }
+    ]
+  },
+  "block.straw_bed.break_leave": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.grass.break"
+      }
+    ]
+  },
+  "block.straw_bed.hit": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.grass.hit"
+      }
+    ]
+  },
+  "block.straw_bed.place": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.grass.place"
+      }
+    ]
+  },
+  "block.straw_bed.step": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.grass.step"
+      }
+    ]
+  },
+  "block.tuff_bricks.place": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.stone.place"
+      }
+    ]
+  },
+  "block.tuff_bricks.step": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.stone.step"
+      }
+    ]
+  },
+  "entity.cushion.break": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.wool.break"
+      }
+    ]
+  },
+  "entity.cushion.get_up": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.wool.step"
+      }
+    ]
+  },
+  "entity.cushion.place": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.wool.place"
+      }
+    ]
+  },
+  "entity.cushion.sit": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.wool.step"
+      }
+    ]
+  },
+  "gust": {
+    "sounds": [
+      "anachronism:gust"
+    ]
+  },
+  "entity.wind_charge.throw": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "anachronism:entity.breeze.shoot"
+      }
+    ]
+  }
+}

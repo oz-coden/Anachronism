@@ -1,11 +1,12 @@
 package com.oz_coden.anachronism.wind;
 
+import com.oz_coden.anachronism.ModAudio;
+
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -67,17 +68,28 @@ public class Breeze extends Monster {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return WindKit.GUST.get();
+        return ModAudio.get(onGround() ? "entity.breeze.idle" : "entity.breeze.idle_air");
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.SNOW_GOLEM_HURT;
+        return ModAudio.get("entity.breeze.hurt");
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.SNOW_GOLEM_DEATH;
+        return ModAudio.get("entity.breeze.death");
+    }
+
+    private boolean hopping;
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (hopping && onGround() && getDeltaMovement().y <= 0) {
+            hopping = false;
+            ModAudio.play(this, "entity.breeze.land");
+        }
     }
 
     private void windParticles(ServerLevel level, double height, int count, double spread) {
@@ -172,6 +184,7 @@ public class Breeze extends Monster {
             }
             if (--this.strafeDelay <= 0) {
                 this.clockwise = !this.clockwise;
+                if (Breeze.this.onGround() && this.chargeTicks == 0) ModAudio.play(Breeze.this, "entity.breeze.slide");
                 this.strafeDelay = 22 + Breeze.this.random.nextInt(25);
             }
 
@@ -246,7 +259,7 @@ public class Breeze extends Monster {
             Breeze.this.getNavigation().stop();
             Breeze.this.setXxa(0.0F);
             Breeze.this.setZza(0.0F);
-            Breeze.this.playSound(WindKit.GUST.get(), 0.8F, 1.45F);
+            Breeze.this.playSound(ModAudio.get("entity.breeze.inhale"), 0.8F, 1F);
             Breeze.this.windParticles(level, Breeze.this.getBbHeight() * 0.65D, 8, 0.35D);
         }
 
@@ -255,6 +268,7 @@ public class Breeze extends Monster {
             Breeze.this.setXxa(0.0F);
             Breeze.this.setZza(0.0F);
             --this.chargeTicks;
+            if (chargeTicks == CHARGE_TICKS / 2) ModAudio.play(Breeze.this, "entity.breeze.charge");
             if (this.chargeTicks > 0) {
                 if (this.chargeTicks % 3 == 0) {
                     double spread = 0.12D + 0.3D * this.chargeTicks / CHARGE_TICKS;
@@ -272,7 +286,7 @@ public class Breeze extends Monster {
                 return;
             }
             if (WindCharge.fire(level, Breeze.this, direction.normalize(), true)) {
-                Breeze.this.playSound(WindKit.GUST.get(), 1.25F, 0.75F);
+                Breeze.this.playSound(ModAudio.get("entity.breeze.shoot"), 1F, 1F);
                 Breeze.this.windParticles(level, Breeze.this.getEyeHeight(), 9, 0.24D);
             }
         }
@@ -300,7 +314,8 @@ public class Breeze extends Monster {
                     Breeze.this.setZza(0.0F);
                     Breeze.this.setDeltaMovement(horizontal.x, 0.48D, horizontal.z);
                     Breeze.this.hasImpulse = true;
-                    Breeze.this.playSound(WindKit.GUST.get(), 0.75F, 1.1F);
+                    hopping = true;
+                    Breeze.this.playSound(ModAudio.get("entity.breeze.jump"), 0.75F, 1F);
                     Breeze.this.windParticles(level, 0.12D, 7, 0.32D);
                     if (attempt != 0) {
                         this.clockwise = !this.clockwise;

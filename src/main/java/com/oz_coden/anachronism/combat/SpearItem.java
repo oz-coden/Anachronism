@@ -1,5 +1,7 @@
 package com.oz_coden.anachronism.combat;
 
+import com.oz_coden.anachronism.ModAudio;
+
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -44,6 +46,10 @@ public class SpearItem extends Item {
                 AttributeModifier.Operation.ADDITION));
     }
 
+    String sound(String action) {
+        return (tier == net.minecraft.world.item.Tiers.WOOD ? "item.spear.wood." : "item.spear.") + action;
+    }
+
     @Override
     public int getEnchantmentValue() {
         return tier.getEnchantmentValue();
@@ -72,6 +78,7 @@ public class SpearItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
         player.startUsingItem(hand);
+        ModAudio.play(player, sound("use"));
         return InteractionResultHolder.consume(stack);
     }
 

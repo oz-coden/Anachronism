@@ -1,5 +1,7 @@
 package com.oz_coden.anachronism.combat;
 
+import com.oz_coden.anachronism.ModAudio;
+
 import java.util.IdentityHashMap;
 import java.util.Map;
 import net.minecraft.server.level.ServerLevel;
@@ -300,6 +302,8 @@ public final class MaceEvents {
             return false;
         }
         if (hit.smash) {
+            ModAudio.play(target, !target.onGround() ? "item.mace.smash_air"
+                    : hit.distance > 5 ? "item.mace.smash_ground_heavy" : "item.mace.smash_ground");
             player.resetFallDistance();
             if (hit.wind > 0) {
                 launch(player, hit.wind);

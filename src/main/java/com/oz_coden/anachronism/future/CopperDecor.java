@@ -1,5 +1,7 @@
 package com.oz_coden.anachronism.future;
 
+import com.oz_coden.anachronism.ModAudio;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -84,7 +86,7 @@ public final class CopperDecor {
                     .mapColor(color)
                     .requiresCorrectToolForDrops()
                     .strength(3.0F, 6.0F)
-                    .sound(SoundType.COPPER)
+                    .sound(ModAudio.type("block.copper_grate", SoundType.COPPER))
                     .noOcclusion()
                     .isValidSpawn((state, level, pos, type) -> false)
                     .isRedstoneConductor((state, level, pos) -> false)
@@ -101,7 +103,7 @@ public final class CopperDecor {
                     .noOcclusion();
             case "copper_bars" -> BlockBehaviour.Properties.copy(Blocks.IRON_BARS)
                     .mapColor(color)
-                    .sound(SoundType.COPPER)
+                    .sound(ModAudio.type("block.copper_grate", SoundType.COPPER))
                     .noOcclusion();
             case "copper_lantern" -> BlockBehaviour.Properties.copy(Blocks.LANTERN)
                     .mapColor(color)

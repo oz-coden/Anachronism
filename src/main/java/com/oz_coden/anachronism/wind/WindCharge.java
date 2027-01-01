@@ -1,5 +1,7 @@
 package com.oz_coden.anachronism.wind;
 
+import com.oz_coden.anachronism.ModAudio;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -10,7 +12,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -335,7 +336,7 @@ public final class WindCharge extends Projectile {
 
         server.sendParticles(ParticleTypes.CLOUD, center.x, center.y, center.z,
                 breeze ? 18 : 26, 0.35D, 0.25D, 0.35D, 0.12D);
-        server.playSound(null, center.x, center.y, center.z, WindKit.GUST.get(),
+        server.playSound(null, center.x, center.y, center.z, ModAudio.get(breeze ? "entity.breeze.wind_burst" : "entity.wind_charge.wind_burst"),
                 breeze ? SoundSource.HOSTILE : SoundSource.PLAYERS,
                 0.8F, breeze ? 1.15F : 1.45F);
     }

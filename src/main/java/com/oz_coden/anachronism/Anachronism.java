@@ -32,6 +32,7 @@ public final class Anachronism {
 
         ExtraMasonry.register(catalog);
         var bus = FMLJavaModLoadingContext.get().getModEventBus();
+        ModAudio.register(bus);
         catalog.bind(bus);
         CopperEquipment.register(bus);
         CopperSet.register(bus);

@@ -1,5 +1,7 @@
 package com.oz_coden.anachronism.future;
 
+import com.oz_coden.anachronism.ModAudio;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -26,10 +28,10 @@ public final class CopperDoors {
             "anachronism:copper",
             true,
             SoundType.METAL,
-            METAL.doorClose(),
-            METAL.doorOpen(),
-            METAL.trapdoorClose(),
-            METAL.trapdoorOpen(),
+            ModAudio.get("block.copper_door.toggle"),
+            ModAudio.get("block.copper_door.toggle"),
+            ModAudio.get("block.copper_trapdoor.toggle"),
+            ModAudio.get("block.copper_trapdoor.toggle"),
             METAL.pressurePlateClickOff(),
             METAL.pressurePlateClickOn(),
             METAL.buttonClickOff(),

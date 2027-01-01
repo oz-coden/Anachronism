@@ -55,8 +55,28 @@ with ZipFile(sys.argv[1]) as jar:
                         assert path in ids or path in {'bundle_dye', 'breeze_room', 'breeze', 'fallen_log'}, path
                 inspect(v)
 
-    for obj in data.values():
-        inspect(obj)
+    sound_file = prefix + 'sounds.json'
+    events = data[sound_file]
+
+    def check_sound(event, trail):
+        assert event not in trail, ('recursive sound', event)
+        assert events[event]['sounds'], event
+        for ref in events[event]['sounds']:
+            key = ref if isinstance(ref, str) else ref['name']
+            if key.startswith('minecraft:'):
+                continue
+            assert key.startswith('anachronism:'), key
+            path = key.split(':')[1]
+            if isinstance(ref, dict) and ref.get('type') == 'event':
+                check_sound(path, trail + [event])
+            else:
+                assert prefix + 'sounds/' + path + '.ogg' in names, path
+
+    for event in events:
+        check_sound(event, [])
+    for filename, obj in data.items():
+        if filename != sound_file:
+            inspect(obj)
     recipes = [v for n,v in data.items() if '/recipes/' in n]
     assert len(recipes)==214
     assert sum(r['type']=='minecraft:stonecutting' for r in recipes)==61
