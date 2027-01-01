@@ -137,3 +137,20 @@ for code,labels in lang.items():
     assert len(labels)==40
     asset('lang/'+code,labels)
 assert len(blocks)==len(set(blocks))==29
+
+import data, models, machines, recipes
+pickaxe = out / 'data/minecraft/tags/blocks/mineable/pickaxe.json'
+original = json.loads(pickaxe.read_text())['values']
+for generator in (data, models, machines, recipes):
+    generator.generate(out)
+merged = json.loads(pickaxe.read_text())
+merged['values'] = sorted(set(original + merged['values']))
+pickaxe.write_text(json.dumps(merged, indent=2), encoding='utf8')
+
+# Pass the texture inventory to the pixel art generator.
+textures = set()
+for path in (out/'assets/anachronism/models').rglob('*.json'):
+    for ref in json.loads(path.read_text(encoding='utf8')).get('textures', {}).values():
+        if ref.startswith(ns):
+            textures.add(ref[len(ns):])
+(out/'textures.list').write_text('\n'.join(sorted(textures)),encoding='utf8')

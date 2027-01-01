@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.oz_coden.anachronism'
-version = '0.1.0-alpha.1'
+version = '0.1.0-alpha.2'
 base.archivesName = 'anachronism-1.20.1'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -35,7 +35,7 @@ jar.finalizedBy('reobfJar')
 def generatedAssets = layout.buildDirectory.dir('generated/alphaResources')
 sourceSets.main.resources.srcDir(generatedAssets)
 def generateResources = tasks.register('generateModResources') {
-    inputs.files('tools/resources.py', 'tools/Art.java')
+    inputs.files(fileTree('tools') { include '*.py', '*.java' })
     outputs.dir(generatedAssets)
     doLast {
         def target = generatedAssets.get().asFile

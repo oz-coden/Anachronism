@@ -8,3 +8,5 @@ run/
 *.class
 .env
 .env.*
+
+__pycache__/

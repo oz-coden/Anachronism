@@ -84,5 +84,56 @@ public class Art {
             }
             write(path);
         }
+        var list = new File(args[0],"textures.list").toPath();
+        for(String path : java.nio.file.Files.readAllLines(list)){
+            if(!new File(root,path+".png").exists()) metal(path);
+        }
+        java.nio.file.Files.delete(list);
+    }
+
+    static void metal(String path) throws Exception {
+        int copper=path.contains("oxidized")?0x479586:path.contains("weathered")?0x699779:
+            path.contains("exposed")?0xab795e:0xcf7953;
+        boolean item=path.startsWith("item/");
+        start(16,16);
+        for(int y=0;y<16;y++)for(int x=0;x<16;x++){
+            int d=Math.min(Math.min(x,15-x),Math.min(y,15-y));
+            int c=copper, shade=d==0?-63:d==1?32:0;
+            if(path.contains("grate")||path.contains("trapdoor")){
+                if(d>1&&x%4>0&&y%4>0)continue;
+            }else if(path.contains("bars")){
+                if(x%5>1&&y!=3&&y!=12)continue;
+                shade=x%5==0?27:-38;
+            }else if(path.contains("chain")){
+                if(item){
+                    if(Math.abs(x+y-15)>3||Math.abs(x+y-15)<2&&x%5!=0)continue;
+                }else if(x%3==1&&y%5>0)continue;
+                shade=x%3==0?30:-50;
+            }else if(path.contains("lantern")){
+                if(item&&(x<3||x>12||y<3&&(x<6||x>9)))continue;
+                if(x>4&&x<11&&y>6&&y<13)c=0x83f5dc;
+            }else if(path.contains("torch")){
+                if(x<7||x>8||y<6)continue;
+                if(y<9)c=0x83f5dc;
+            }else if(path.contains("door")){
+                if(item&&(x<4||x>11))continue;
+                if(item?y>1&&y<7&&x>4&&x<11:path.endsWith("top")&&d>2){
+                    if(x!=7&&x!=8)continue;
+                }else if(x==3||x==12)shade=-40;
+            }else if(path.contains("bulb")){
+                if(d>=3)c=path.contains("_lit")?0xffdb80:0x493a39;
+                if(d==1&&path.contains("powered"))c=0xff3830;
+            }else if(path.contains("chest")){
+                if(y==5||y==6)shade=-72;
+                if(path.endsWith("front")&&x>=6&&x<=9&&y>=4&&y<=9)c=0xffd87d;
+            }else if(path.contains("crafter")){
+                c=d<2?0x504e53:0xaba49b;
+                if(path.contains("top")&&d>=2)c=x%4==1||y%4==1?0x533533:0xcb8550;
+                if(path.contains("front")&&d>=4)c=0x322b34;
+                if(d==2&&(path.endsWith("triggered")||path.endsWith("crafting")))c=0xf74226;
+            }else if(Math.abs(2*x-15)+Math.abs(2*y-15)==12)shade=-65;
+            dot(x,y,c,shade+rng.nextInt(19)-9);
+        }
+        write(path);
     }
 }

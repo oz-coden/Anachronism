@@ -1,4 +1,5 @@
 package com.oz_coden.anachronism;
+import com.oz_coden.anachronism.future.*;
 
 import net.minecraftforge.fml.common.Mod;
 import net.minecraft.network.chat.Component;
@@ -24,6 +25,11 @@ public final class Anachronism {
         var bus = FMLJavaModLoadingContext.get().getModEventBus();
         catalog.bind(bus);
         CopperEquipment.register(bus);
+        CopperSet.register(bus);
+        CopperActions.register();
+        CrafterKit.register(bus);
+        ShelfKit.register(bus);
+        StrawBeds.register(bus);
         var tabs = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
         tabs.register("main", () -> CreativeModeTab.builder()
                 .title(Component.literal("Anachronism"))
@@ -31,6 +37,10 @@ public final class Anachronism {
                 .displayItems((parameters, output) -> {
                     catalog.display(output);
                     CopperEquipment.display(output);
+                    CopperSet.display(output);
+                    CrafterKit.display(output);
+                    ShelfKit.display(output);
+                    StrawBeds.display(output);
                 }).build());
         tabs.register(bus);
     }
