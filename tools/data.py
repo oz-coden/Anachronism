@@ -155,7 +155,7 @@ def generate(root: pathlib.Path) -> None:
     for wood, wood_en, wood_ja in WOODS:
         block = wood + '_shelf'
         shelves.append(block)
-        translate(block, wood_en + ' Shelf', wood_ja + 'の棚')
+        translate(block, wood_en + ' Shelf', wood_ja + ('棚' if wood == 'warped' else 'の棚'))
         add_loot(block)
 
     for block, en, ja in FIXED:

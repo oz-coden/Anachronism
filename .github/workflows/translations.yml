@@ -1,0 +1,31 @@
+name: Check translations
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/**/*.py'
+      - 'tools/i18n/**'
+      - '.github/workflows/translations.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  translations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python -E -s -B -X utf8 tools/resources.py build/i18n
+      - run: npm ci --prefix tools/i18n --ignore-scripts --include=dev
+      - run: npm run --prefix tools/i18n check

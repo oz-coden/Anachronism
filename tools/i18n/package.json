@@ -1,0 +1,10 @@
+{
+  "name": "anachronism-translations",
+  "private": true,
+  "scripts": {
+    "check": "keytandem check ../../build/i18n/assets/anachronism/lang/en_us.json ../../build/i18n/assets/anachronism/lang/ja_jp.json --glossary glossary.json --rule glossary=error --rule missing=error --rule extra=error --rule type=error --rule empty=error --rule placeholders=error --rule formatCodes=error --rule lineBreaks=error --rule numbers=error"
+  },
+  "devDependencies": {
+    "@keytandem/cli": "0.1.0"
+  }
+}

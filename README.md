@@ -74,3 +74,15 @@ java -cp out com.oz_coden.anachronism.combat.SpearMathTest
 [GitHub Releases](https://github.com/oz-coden/Anachronism/releases) から Jar と SHA-256 チェックサムを取得できます。
 
 公開時は `build.gradle` と `src/main/resources/META-INF/mods.toml` のバージョンを揃え、README のバージョン表記も更新します。main にビルド設定または公開ワークフローの変更が入ると、GitHub Actions がビルドと検証を実行します。成功後に未公開のバージョンを `v<version>` として公開します。alpha・beta・rc はプレリリース扱いです。既存のリリースは上書きしません。修正後の再実行は Actions の Build and release から main を指定して実行できます。
+
+## 翻訳チェック
+
+英語を基準に、生成した日本語の言語ファイルを [KeyTandem](https://github.com/oz-coden/KeyTandem) で照合します。プルリクエストと main の生成スクリプト・翻訳検査設定の変更時に、Forge のビルドとは独立して実行します。ローカルでは Node.js 24 と npm を用意して以下を実行してください。
+
+```sh
+python -E -s -B -X utf8 tools/resources.py build/i18n
+npm ci --prefix tools/i18n --ignore-scripts --include=dev
+npm run --prefix tools/i18n check
+```
+
+キーの過不足、空欄、型、プレースホルダー、書式コード、改行、数値と登録用語の不一致をエラーにします。訳文は生成元の Python ファイルで修正します。訳語の指定は [用語集](tools/i18n/glossary.json) に追加できます。
