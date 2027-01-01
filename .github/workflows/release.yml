@@ -53,7 +53,7 @@ jobs:
             local path="$1" digest="$2"
             mkdir -p "$repo/$(dirname "$path")"
             for base in https://maven.minecraftforge.net https://files.minecraftforge.net/maven; do
-              if curl -fLsS --retry 2 --max-time 90 "$base/$path" -o "$repo/$path" &&
+              if curl -fLsS --retry 2 --retry-all-errors --max-time 90 "$base/$path" -o "$repo/$path" &&
                 echo "$digest  $repo/$path" | sha256sum -c -; then
                 return 0
               fi
@@ -66,6 +66,10 @@ jobs:
           fetch de/oceanlabs/mcp/mcp_config/1.20.1-20230612.114412/mcp_config-1.20.1-20230612.114412.zip f46d1050d8bed9046886b90a0d2fb80b4c6b5120fc35d32e5d37498dbe0a6d2a
           # Stage artifacts and their POMs together so Gradle resolves both locally.
           for artifact in \
+            net/minecraftforge/JarJarSelector/0.3.19/JarJarSelector-0.3.19 \
+            net/minecraftforge/JarJarMetadata/0.3.19/JarJarMetadata-0.3.19 \
+            net/minecraftforge/unsafe/0.2.0/unsafe-0.2.0 \
+            net/minecraftforge/srgutils/0.6.2/srgutils-0.6.2 \
             net/minecraftforge/forgespi/7.0.1/forgespi-7.0.1 \
             net/minecraftforge/mergetool/1.1.7/mergetool-1.1.7-api \
             net/minecraftforge/accesstransformers/8.0.4/accesstransformers-8.0.4 \
@@ -75,8 +79,8 @@ jobs:
             mkdir -p "$repo/$(dirname "$artifact")"
             for path in "$artifact.jar" "${artifact%-api}.pom"; do
               echo "Fetching $path"
-              curl -fsSL --retry 3 --max-time 90 "https://maven.minecraftforge.net/$path" -o "$repo/$path" ||
-                curl -fsSL --retry 2 --max-time 90 "https://maven.minecraftforge.net/releases/$path" -o "$repo/$path"
+              curl -fsSL --retry 3 --retry-all-errors --max-time 90 "https://maven.minecraftforge.net/$path" -o "$repo/$path" ||
+                curl -fsSL --retry 2 --retry-all-errors --max-time 90 "https://maven.minecraftforge.net/releases/$path" -o "$repo/$path"
             done
             unzip -tq "$repo/$artifact.jar"
           done

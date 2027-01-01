@@ -1,5 +1,14 @@
 pluginManagement {
     repositories {
+        if (System.getenv('FORGE_MIRROR_DIR')) {
+            maven {
+                url = uri(System.getenv('FORGE_MIRROR_DIR'))
+                metadataSources {
+                    mavenPom()
+                    ignoreGradleMetadataRedirection()
+                }
+            }
+        }
         mavenCentral()
         maven { url = 'https://maven.minecraftforge.net/' }
         gradlePluginPortal()
