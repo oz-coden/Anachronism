@@ -11,7 +11,7 @@ with ZipFile(sys.argv[1]) as jar:
     ja = data[prefix+'lang/ja_jp.json']
     assert ja.keys() == data[prefix+'lang/en_us.json'].keys()
     ids = {k.split('.')[-1] for k in ja if k.startswith(('block.', 'item.'))}
-    assert len(ids) == 158
+    assert len(ids) == 178
     for k in ja:
         if not k.startswith(('block.', 'item.')):
             continue
@@ -20,6 +20,18 @@ with ZipFile(sys.argv[1]) as jar:
         if k.startswith('block.'):
             assert prefix+'blockstates/'+item+'.json' in data
             assert 'data/anachronism/loot_tables/blocks/'+item+'.json' in data
+
+    for required in ('chests/breeze_room','entities/breeze'):
+        assert 'data/anachronism/loot_tables/'+required+'.json' in data
+    for required in ('breeze','copper_golem','horse/armor/horse_armor_netherite'):
+        assert prefix+'textures/entity/'+required+'.png' in names
+    for name, obj in data.items():
+        if '/tags/blocks/' in name or '/tags/items/' in name:
+            for entry in obj['values']:
+                ref = entry if isinstance(entry,str) else entry['id']
+                if ref.startswith('anachronism:'):
+                    assert ref.split(':')[1] in ids, (name,ref)
+    assert 'anachronism:polished_tuff' in data['data/minecraft/tags/blocks/mineable/pickaxe.json']['values']
 
     def inspect(value):
         if isinstance(value, list):
@@ -34,13 +46,13 @@ with ZipFile(sys.argv[1]) as jar:
                     elif '/' in path and key not in ('tag', 'name'):
                         assert prefix+'textures/'+path+'.png' in names, path
                     else:
-                        assert path in ids or path in {'bundle_dye', 'breeze_room', 'breeze'}, path
+                        assert path in ids or path in {'bundle_dye', 'breeze_room', 'breeze', 'fallen_log'}, path
                 inspect(v)
 
     for obj in data.values():
         inspect(obj)
     recipes = [v for n,v in data.items() if '/recipes/' in n]
-    assert len(recipes)==195
+    assert len(recipes)==214
     assert sum(r['type']=='minecraft:stonecutting' for r in recipes)==61
     assert all('com/oz_coden/anachronism/' + c + '.class' in names
                for c in ['Anachronism','ExtraMasonry','BrickCatalog','CopperEquipment'])

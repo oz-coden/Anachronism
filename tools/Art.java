@@ -76,7 +76,6 @@ public class Art {
             boolean horse=path.startsWith("entity");
             start(64,horse?64:32);
             for(int y=0;y<tile.getHeight();y++)for(int x=0;x<64;x++){
-                if(horse && y>35)continue;
                 if(!horse && y>=8 && y<16 && x>=8 && x<16 && y>=10 && y<=14)continue;
                 if(!horse && x>=32 && y<16)continue;
                 int c=y%8==7?0x713e3c:y%8==6?0x53ac96:0xcc7046;
@@ -85,6 +84,7 @@ public class Art {
             write(path);
         }
         gear();
+        extras();
         var list = new File(args[0],"textures.list").toPath();
         for(String path : java.nio.file.Files.readAllLines(list)){
             if(!new File(root,path+".png").exists()) metal(path);
@@ -103,7 +103,7 @@ public class Art {
             if(path.contains("grate")||path.contains("trapdoor")){
                 if(d>1&&x%4>0&&y%4>0)continue;
             }else if(path.contains("bars")){
-                if(x%5>1&&y!=3&&y!=12)continue;
+                if(x!=7&&x!=8&&x%5>1&&y!=3&&y!=12)continue;
                 shade=x%5==0?27:-38;
             }else if(path.contains("chain")){
                 if(item){
@@ -195,5 +195,28 @@ public class Art {
         for(int y=0;y<64;y++)for(int x=0;x<64;x++)
             dot(x,y,y%8<2?0xc3edfa:0x7f91c3,(x%8)*4-y%8*5);
         write("entity/breeze");
+    }
+    static void extras() throws Exception {
+        start(16,16);
+        int[] leaf={0xda8b32,0xa84524,0xe9b64d,0xa67337};
+        for(int y=0;y<16;y++)for(int x=0;x<16;x++){
+            int a=x%8,b=y%8,i=x/8+2*(y/8);
+            if(b>0 && (a==3 || b<7 && Math.abs(a-3)<=Math.min(b,7-b)-(i%2)))
+                dot(x,y,leaf[i],a==3?-36:(a<3?18:-10));
+        }
+        write("block/leaf_litter");
+        for(String name:new String[]{"field_masoned","bordure_indented"}){
+            start(16,16);
+            for(int x=2;x<14;x++)for(int y=1;y<15;y++){
+                int d=Math.min(Math.min(x-2,13-x),Math.min(y-1,14-y));
+                boolean mark=name.startsWith("field")?y%3==0||(x+2*(y/3))%5==0:d==1+(x+y)%2;
+                dot(x,y,d==0?0x8b5e37:mark?0x844338:0xf0d9a7,10-y);
+            }
+            write("item/"+name+"_banner_pattern");
+        }
+        start(64,64);
+        for(int x=0;x<64;x++)for(int y=0;y<64;y++)
+            dot(x,y,0xe9e2db,(x%8==0?-42:y%8==1?14:-10)+rng.nextInt(10));
+        write("entity/copper_golem");
     }
 }

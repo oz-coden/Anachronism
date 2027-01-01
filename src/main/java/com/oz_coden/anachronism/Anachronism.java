@@ -1,4 +1,9 @@
 package com.oz_coden.anachronism;
+import com.oz_coden.anachronism.locator.LocatorKit;
+import com.oz_coden.anachronism.nature.NatureKit;
+import com.oz_coden.anachronism.banner.BannerKit;
+import com.oz_coden.anachronism.golem.GolemKit;
+import com.oz_coden.anachronism.cushion.CushionKit;
 import com.oz_coden.anachronism.bundle.BundleKit;
 import com.oz_coden.anachronism.combat.CombatKit;
 import com.oz_coden.anachronism.wind.WindKit;
@@ -38,6 +43,11 @@ public final class Anachronism {
         CombatKit.register(bus);
         WindKit.register(bus);
         RoomKit.register(bus);
+        CushionKit.register(bus);
+        GolemKit.register(bus);
+        BannerKit.register(bus);
+        NatureKit.register(bus);
+        LocatorKit.register(bus);
         var tabs = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
         tabs.register("main", () -> CreativeModeTab.builder()
                 .title(Component.literal("Anachronism"))
@@ -52,6 +62,10 @@ public final class Anachronism {
                     BundleKit.display(output);
                     CombatKit.display(output);
                     WindKit.display(output);
+                    CushionKit.display(output);
+                    GolemKit.display(output);
+                    BannerKit.display(output);
+                    NatureKit.display(output);
                 }).build());
         tabs.register(bus);
     }

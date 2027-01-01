@@ -72,6 +72,7 @@ public class SpearItem extends Item {
 
     @Override
     public boolean onLeftClickEntity(ItemStack stack, Player player, Entity target) {
+        if (!(target instanceof net.minecraft.world.entity.LivingEntity)) return false;
         // Replace the vanilla attack rather than adding a second damage event.
         if (player instanceof ServerPlayer serverPlayer) {
             SpearEvents.thrust(serverPlayer, stack, target);

@@ -102,16 +102,9 @@ public final class SelectableBundleItem extends Item {
             return true;
         }
 
-        if (slot.getItem() == bag) {
-            // Normal inventory slots expose their live ItemStack.
-            bag.setTag(updatedBag.getTag());
-            slot.setChanged();
-        } else {
-            // Some slot implementations return defensive copies.
-            slot.set(updatedBag);
-            if (!ItemStack.matches(slot.getItem(), updatedBag)) {
-                access.set(originalCursor);
-            }
+        slot.set(updatedBag);
+        if (!ItemStack.matches(slot.getItem(), updatedBag)) {
+            access.set(originalCursor);
         }
         return true;
     }

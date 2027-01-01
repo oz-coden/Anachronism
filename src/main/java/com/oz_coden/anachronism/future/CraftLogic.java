@@ -91,6 +91,8 @@ public final class CraftLogic {
         }
 
         CraftingRecipe recipe = match.get();
+        // Map scaling needs the player crafting callback to finalize the map.
+        if (recipe instanceof net.minecraft.world.item.crafting.MapExtendingRecipe) return;
         ItemStack result = recipe.assemble(grid, level.registryAccess()).copy();
         if (result.isEmpty() || !result.getItem().isEnabled(level.enabledFeatures())
                 || !matchesSnapshot(grid, snapshot)) {
@@ -182,7 +184,13 @@ public final class CraftLogic {
 
         if (level.hasChunkAt(destination)) {
             Container target = HopperBlockEntity.getContainerAt(level, destination);
-            if (target != null) {
+            if (target instanceof CrafterEntity next && next != source) {
+                while (!leftover.isEmpty()) {
+                    ItemStack one = leftover.copyWithCount(1);
+                    if (!insertContainer(next, accessSide, one).isEmpty()) break;
+                    leftover.shrink(1);
+                }
+            } else if (target != null) {
                 if (target != source) {
                     leftover = insertContainer(target, accessSide, leftover);
                 }

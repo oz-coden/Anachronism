@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.oz_coden.anachronism'
-version = '0.1.0-alpha.3'
+version = '0.1.0-alpha.4'
 base.archivesName = 'anachronism-1.20.1'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -32,6 +32,7 @@ jar.finalizedBy('reobfJar')
     tasks.named('check') { dependsOn checkMath }
 }
 
+def artLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
 def generatedAssets = layout.buildDirectory.dir('generated/alphaResources')
 sourceSets.main.resources.srcDir(generatedAssets)
 def generateResources = tasks.register('generateModResources') {
@@ -44,8 +45,17 @@ def generateResources = tasks.register('generateModResources') {
             commandLine 'python', 'tools/resources.py', target
         }
         exec {
-            commandLine 'java', '-Djava.awt.headless=true', 'tools/Art.java', target
+            commandLine artLauncher.get().executablePath.asFile, '-Djava.awt.headless=true', 'tools/Art.java', target
         }
     }
 }
 tasks.named('processResources') { dependsOn generateResources }
+
+def checkResources = tasks.register('checkModResources', Exec) {
+    dependsOn tasks.named('jar')
+    def artifact = tasks.named('jar').flatMap { it.archiveFile }
+    inputs.file(artifact)
+    inputs.file('tools/check.py')
+    commandLine 'python', 'tools/check.py', artifact.get().asFile
+}
+tasks.named('check') { dependsOn checkResources }

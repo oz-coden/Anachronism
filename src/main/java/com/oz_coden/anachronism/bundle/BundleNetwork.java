@@ -171,7 +171,7 @@ public final class BundleNetwork {
         return stack == inventory.getItem(inventoryIndex)
                 && !stack.isEmpty()
                 && stack.getCount() == 1
-                && BundleKit.isBundle(stack)
+                && BundleKit.isBundle(stack) && BundleStore.contents(stack).size() > 1
                 && slot.mayPickup(player)
                 && slot.mayPlace(stack);
     }

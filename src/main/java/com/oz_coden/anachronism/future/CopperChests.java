@@ -247,6 +247,7 @@ public final class CopperChests {
             if (level.getBlockEntity(pos) instanceof CopperChestEntity chest
                     && player.openMenu(chest).isPresent()) {
                 player.awardStat(Stats.OPEN_CHEST);
+                net.minecraft.world.entity.monster.piglin.PiglinAi.angerNearbyPiglins(player, true);
             }
             return InteractionResult.CONSUME;
         }
@@ -314,6 +315,7 @@ public final class CopperChests {
         private static final int SIZE = 27;
         private NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
         private int viewers;
+        public boolean isViewed() { return viewers > 0; }
 
         public CopperChestEntity(BlockPos pos, BlockState state) {
             super(TYPE.get(), pos, state);
@@ -360,6 +362,7 @@ public final class CopperChests {
                 return;
             }
             if (viewers++ == 0) {
+                level.gameEvent(player, net.minecraft.world.level.gameevent.GameEvent.CONTAINER_OPEN, worldPosition);
                 level.playSound(null, worldPosition, SoundEvents.CHEST_OPEN,
                         SoundSource.BLOCKS, 0.5F, 0.9F + level.random.nextFloat() * 0.1F);
             }
@@ -372,6 +375,7 @@ public final class CopperChests {
                 return;
             }
             if (--viewers == 0) {
+                level.gameEvent(player, net.minecraft.world.level.gameevent.GameEvent.CONTAINER_CLOSE, worldPosition);
                 level.playSound(null, worldPosition, SoundEvents.CHEST_CLOSE,
                         SoundSource.BLOCKS, 0.5F, 0.9F + level.random.nextFloat() * 0.1F);
             }
@@ -389,6 +393,8 @@ public final class CopperChests {
         public void load(CompoundTag tag) {
             super.load(tag);
             items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
+            lootTable = null;
+            lootTableSeed = 0L;
             if (!tryLoadLootTable(tag)) {
                 ContainerHelper.loadAllItems(tag, items);
             }

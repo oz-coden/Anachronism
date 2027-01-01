@@ -49,6 +49,12 @@ public final class OmenEvents {
         return !head.isEmpty() && ItemStack.matches(head, Raid.getLeaderBannerInstance());
     }
 
+    private static ServerPlayer responsible(DamageSource source) {
+        var entity = source.getEntity();
+        if (entity instanceof net.minecraft.world.entity.animal.Wolf wolf) entity = wolf.getOwner();
+        return entity instanceof ServerPlayer player ? player : null;
+    }
+
     private static void onDamage(LivingDamageEvent event) {
         if (!(event.getEntity() instanceof Raider raider)
                 || !(raider.level() instanceof ServerLevel level)
@@ -67,7 +73,8 @@ public final class OmenEvents {
             return;
         }
         DamageSource source = event.getSource();
-        if (!(source.getEntity() instanceof ServerPlayer killer)
+        ServerPlayer killer = responsible(source);
+        if (killer == null
                 || killer.level() != level
                 || !raider.isPatrolLeader()
                 || !outsideRaid(level, raider)
@@ -91,7 +98,7 @@ public final class OmenEvents {
         if (pending == null || pending.handled
                 || pending.level != level
                 || pending.source != event.getSource()
-                || event.getSource().getEntity() != pending.killer) {
+                || responsible(event.getSource()) != pending.killer) {
             return;
         }
 

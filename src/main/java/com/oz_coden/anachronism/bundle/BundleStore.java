@@ -272,7 +272,7 @@ public final class BundleStore {
         if (root == null) {
             return new State(new ArrayList<>(), 0, 0);
         }
-        if (!bounded(root)) {
+        if (!bounded(root.get(ITEMS_KEY))) {
             return null;
         }
 
@@ -370,7 +370,7 @@ public final class BundleStore {
                 return false;
             }
             CompoundTag original = bag.getTag();
-            if (!bounded(original)) {
+            if (original != null && !bounded(original.get(ITEMS_KEY))) {
                 return false;
             }
             CompoundTag candidate = original == null ? new CompoundTag() : original.copy();

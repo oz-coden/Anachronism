@@ -155,13 +155,7 @@ public final class CrafterMenu extends AbstractContainerMenu {
                 return ItemStack.EMPTY;
             }
         } else if (!moveIntoCrafter(stack)) {
-            if (index < HOTBAR_START) {
-                if (!moveItemStackTo(stack, HOTBAR_START, SLOT_COUNT, false)) {
-                    return ItemStack.EMPTY;
-                }
-            } else if (!moveItemStackTo(stack, INVENTORY_START, HOTBAR_START, false)) {
-                return ItemStack.EMPTY;
-            }
+            return ItemStack.EMPTY;
         }
 
         if (stack.getCount() == original.getCount()) {

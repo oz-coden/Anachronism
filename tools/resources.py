@@ -147,6 +147,33 @@ merged = json.loads(pickaxe.read_text())
 merged['values'] = sorted(set(original + merged['values']))
 pickaxe.write_text(json.dumps(merged, indent=2), encoding='utf8')
 
+import leaf_models
+leaf_models.generate(out)
+label('block','leaf_litter','落ち葉')
+label('item','field_masoned_banner_pattern','旗の模様（レンガ模様）')
+label('item','bordure_indented_banner_pattern','旗の模様（縁取りのギザギザ）')
+label('entity','copper_golem','銅ゴーレム')
+label('entity','cushion_seat','クッションの座席')
+label('item','copper_golem_spawn_egg','銅ゴーレムのスポーンエッグ')
+asset('models/item/copper_golem_spawn_egg',dict(parent='minecraft:item/template_spawn_egg'))
+colors = 'white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black'.split()
+ja_colors = '白 橙 赤紫 空 黄 黄緑 桃 灰 薄灰 青緑 紫 青 茶 緑 赤 黒'.split()
+for color, jp in zip(colors, ja_colors):
+    key=color+'_cushion'
+    label('block',key,jp+'色のクッション')
+    model=ns+'block/'+key
+    asset('blockstates/'+key,{'variants':{'':dict(model=model)}})
+    asset('models/item/'+key,dict(parent=model))
+    wool='minecraft:block/'+color+'_wool'
+    asset('models/block/'+key,dict(parent='minecraft:block/block',textures=dict(particle=wool,wool=wool),
+        elements=[{'from':[1,0,1],'to':[15,4,15],'faces':{face:{'texture':'#wool'} for face in ['up','down','north','south','east','west']}}]))
+    save('data/anachronism/loot_tables/blocks/'+key,dict(type='minecraft:block',pools=[
+        dict(rolls=1,entries=[dict(type='minecraft:item',name=ns+key)],conditions=[dict(condition='minecraft:survives_explosion')])]))
+    shaped(key,['SS','WW'],{'S':'minecraft:string','W':'minecraft:'+color+'_wool'},2)
+for code, labels in lang.items():
+    path=out/'assets/anachronism/lang'/(code+'.json')
+    asset('lang/'+code,json.loads(path.read_text(encoding='utf8')) | labels)
+
 # Pass the texture inventory to the pixel art generator.
 textures = set()
 for path in (out/'assets/anachronism/models').rglob('*.json'):

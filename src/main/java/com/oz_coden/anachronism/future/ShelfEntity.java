@@ -97,10 +97,15 @@ public final class ShelfEntity extends BlockEntity implements Container {
     }
 
     public void sync() {
+        setChanged();
+    }
+
+    @Override
+    public void setChanged() {
         if (isRemoved()) {
             return;
         }
-        setChanged();
+        super.setChanged();
         if (level instanceof ServerLevel serverLevel) {
             BlockState state = getBlockState();
             serverLevel.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
@@ -117,7 +122,15 @@ public final class ShelfEntity extends BlockEntity implements Container {
     public void load(CompoundTag tag) {
         super.load(tag);
         items.clear();
-        ContainerHelper.loadAllItems(tag, items);
+        var list = tag.getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag entry = list.getCompound(i);
+            if (!entry.contains("Slot", net.minecraft.nbt.Tag.TAG_BYTE)) continue;
+            int slot = entry.getByte("Slot") & 255;
+            if (!validSlot(slot) || !items.get(slot).isEmpty()) continue;
+            ItemStack stack = ItemStack.of(entry);
+            if (!stack.isEmpty() && stack.getCount() <= stack.getMaxStackSize()) items.set(slot, stack);
+        }
     }
 
     @Override

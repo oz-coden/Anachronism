@@ -144,6 +144,7 @@ public final class MaceEvents {
         hit.distance = distance;
         hit.wind = hit.smash ? Mth.clamp(
                 stack.getEnchantmentLevel(CombatEnchants.WIND_BURST.get()), 0, 3) : 0;
+        hit.absorption = hit.target.getAbsorptionAmount();
         hit.impact = hit.target.position();
         event.setAmount(adjusted);
     }
@@ -203,7 +204,8 @@ public final class MaceEvents {
         }
         if (!hit.isCurrent(player) || hit.attack == null || hit.attack.isCanceled()
                 || hit.hurt.isCanceled() || !positive(hit.hurt.getAmount())
-                || event.isCanceled() || !positive(event.getAmount())) {
+                || event.isCanceled() || !(positive(event.getAmount())
+                || (event.getAmount() == 0 && hit.target.getAbsorptionAmount() < hit.absorption))) {
             PENDING.remove(player);
             return;
         }
@@ -229,7 +231,8 @@ public final class MaceEvents {
         if (!hit.isCurrent(player) || hit.attack == null || hit.hurt == null
                 || hit.damage == null || hit.attack.isCanceled() || hit.hurt.isCanceled()
                 || hit.damage.isCanceled() || !positive(hit.attack.getAmount())
-                || !positive(hit.hurt.getAmount()) || !positive(hit.damage.getAmount())
+                || !positive(hit.hurt.getAmount()) || !(positive(hit.damage.getAmount())
+                || (hit.damage.getAmount() == 0 && target.getAbsorptionAmount() < hit.absorption))
                 || directAttacker(hit.source) != player) {
             return false;
         }
@@ -341,6 +344,7 @@ public final class MaceEvents {
         final long gameTime;
         LivingAttackEvent attack;
         LivingHurtEvent hurt;
+        float absorption;
         LivingDamageEvent damage;
         DamageSource source;
         Vec3 impact;

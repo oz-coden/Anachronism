@@ -237,6 +237,9 @@ public final class WindCharge extends ThrowableProjectile {
             center = center.add(Vec3.atLowerCornerOf(blockHit.getDirection().getNormal()).scale(0.025D));
         } else if (hit instanceof EntityHitResult entityHit) {
             direct = entityHit.getEntity();
+            var box = direct.getBoundingBox().inflate(0.3);
+            Vec3 start = position();
+            center = box.contains(start) ? start : box.clip(start, start.add(getDeltaMovement())).orElse(center);
             center = center.subtract(getDeltaMovement().normalize().scale(0.025D));
         }
 
@@ -345,6 +348,8 @@ public final class WindCharge extends ThrowableProjectile {
                 y = Math.min(1.05D, Math.max(0.0D, y) + lift);
             }
         }
+        if (y > old.y && y > 0 && owner instanceof net.minecraft.server.level.ServerPlayer player)
+            WindLanding.begin(player);
         owner.setDeltaMovement(x, y, z);
         owner.hurtMarked = true;
     }

@@ -224,6 +224,8 @@ public final class SpearEvents {
         if (!(bonus > 0.0D)) {
             return;
         }
+        if (MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.player.AttackEntityEvent(player, target))
+                || player.getMainHandItem() != stack || !canHit(player, target, state)) return;
         strike(player, stack, target, state, bonus, true);
     }
 

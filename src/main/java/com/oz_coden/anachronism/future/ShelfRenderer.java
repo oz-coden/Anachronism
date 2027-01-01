@@ -20,7 +20,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class ShelfRenderer implements BlockEntityRenderer<ShelfEntity> {
     private static final float ITEM_SCALE = 0.285F;
     private static final double ITEM_HEIGHT = 0.5D;
-    private static final double ITEM_DEPTH = 0.25D;
+    private static final double ITEM_DEPTH = -0.125D;
     private static final double SLOT_SPACING = 1.0D / 3.0D;
 
     private final ItemRenderer itemRenderer;
