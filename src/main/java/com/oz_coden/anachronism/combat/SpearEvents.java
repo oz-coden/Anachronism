@@ -43,7 +43,7 @@ public final class SpearEvents {
     private static final int CHARGE_WARMUP = 10;
     private static final int TARGET_COOLDOWN = 16;
     private static final int THRUST_COOLDOWN = 12;
-    private static final int LUNGE_COOLDOWN = 30;
+    private static final int LUNGE_COOLDOWN = 10;
     private static final int STATE_TIMEOUT = 60;
     private static final double MAX_REACH = 5.5D;
     private static final double MAX_SAMPLE_DISTANCE = 2.0D;
@@ -81,13 +81,12 @@ public final class SpearEvents {
         if (player == null || !canAct(player) || player.isUsingItem()
                 || slot != player.getInventory().selected) return;
         ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof SpearItem) || player.getCooldowns().isOnCooldown(stack.getItem())
-                || player.getAttackStrengthScale(0) < 0.99F) return;
+        if (!(stack.getItem() instanceof SpearItem) || player.getCooldowns().isOnCooldown(stack.getItem())) return;
         State state = STATES.computeIfAbsent(player.getUUID(), ignored -> new State());
-        if (state.resolving || state.lastAttempt == clock || clock < state.nextThrust) return;
+        if (state.resolving || state.lastAttempt == clock) return;
         if (!tryLunge(player, stack, state)) return;
         state.lastAttempt = state.lastActive = clock;
-        state.nextThrust = clock + THRUST_COOLDOWN;
+        state.nextThrust = clock + LUNGE_COOLDOWN;
         player.resetAttackStrengthTicker();
         stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
     }
@@ -516,7 +515,7 @@ public final class SpearEvents {
 
     private static boolean tryLunge(ServerPlayer player, ItemStack stack, State state) {
         if (clock < state.nextLunge || !canAct(player) || player.isPassenger()
-                || player.isInWater() || player.isFallFlying() || player.getAbilities().flying
+                || player.isInWater() || player.isFallFlying()
                 || player.getMainHandItem() != stack || stack.isEmpty()) {
             return false;
         }
@@ -542,8 +541,7 @@ public final class SpearEvents {
         }
         state.nextLunge = clock + LUNGE_COOLDOWN;
         if (!creative) {
-            food.setFoodLevel(food.getFoodLevel() - level);
-            food.setSaturation(Math.min(food.getSaturationLevel(), (float) food.getFoodLevel()));
+            player.causeFoodExhaustion(0.2F * (level + 1));
         }
         player.push(direction.x * impulse, 0.0D, direction.z * impulse);
         player.hurtMarked = true;

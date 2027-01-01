@@ -17,6 +17,11 @@ import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.event.ItemAttributeModifierEvent;
 
 public class SpearItem extends Item {
+    @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> out) {
+        out.accept(new SpearPose());
+    }
+
     private static final UUID REACH_UUID = UUID.fromString("d974a9df-309f-4ab2-a9ff-e912ce872345");
     private static final int USE_DURATION = 72000;
     private final Tier tier;
