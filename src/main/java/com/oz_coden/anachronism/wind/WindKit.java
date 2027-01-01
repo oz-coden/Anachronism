@@ -18,6 +18,9 @@ import net.minecraftforge.registries.RegistryObject;
 
 public final class WindKit {
     private static final String MOD_ID = "anachronism";
+    private static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, MOD_ID);
+    static final RegistryObject<net.minecraft.sounds.SoundEvent> GUST = SOUNDS.register("gust", () ->
+            net.minecraft.sounds.SoundEvent.createVariableRangeEvent(new net.minecraft.resources.ResourceLocation(MOD_ID, "gust")));
 
     private static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MOD_ID);
@@ -62,6 +65,7 @@ public final class WindKit {
         registered = true;
 
         ENTITY_TYPES.register(modEventBus);
+        SOUNDS.register(modEventBus);
         ITEMS.register(modEventBus);
         modEventBus.addListener(WindKit::registerAttributes);
         modEventBus.addListener(WindKit::registerSpawnPlacements);

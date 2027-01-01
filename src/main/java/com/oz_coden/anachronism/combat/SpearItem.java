@@ -51,7 +51,7 @@ public class SpearItem extends Item {
 
     @Override
     public UseAnim getUseAnimation(ItemStack stack) {
-        return UseAnim.SPEAR;
+        return UseAnim.NONE;
     }
 
     @Override

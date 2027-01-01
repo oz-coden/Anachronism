@@ -335,7 +335,7 @@ public final class WindCharge extends Projectile {
 
         server.sendParticles(ParticleTypes.CLOUD, center.x, center.y, center.z,
                 breeze ? 18 : 26, 0.35D, 0.25D, 0.35D, 0.12D);
-        server.playSound(null, center.x, center.y, center.z, SoundEvents.FIREWORK_ROCKET_BLAST,
+        server.playSound(null, center.x, center.y, center.z, WindKit.GUST.get(),
                 breeze ? SoundSource.HOSTILE : SoundSource.PLAYERS,
                 0.8F, breeze ? 1.15F : 1.45F);
     }

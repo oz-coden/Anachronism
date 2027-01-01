@@ -98,19 +98,6 @@ public final class WindClientEvents {
                             .addBox(-4.0F, -3.5F, -4.0F, 8.0F, 7.0F, 8.0F),
                     PartPose.offset(0.0F, 4.0F, 0.0F));
 
-            // Two swept-back vanes give the floating head a distinct silhouette.
-            head.addOrReplaceChild("left_vane",
-                    CubeListBuilder.create()
-                            .texOffs(32, 10)
-                            .addBox(-1.0F, -4.0F, -1.0F, 2.0F, 4.0F, 2.0F),
-                    PartPose.offsetAndRotation(3.1F, -2.5F, 1.0F,
-                            -0.48F, 0.0F, 0.32F));
-            head.addOrReplaceChild("right_vane",
-                    CubeListBuilder.create()
-                            .texOffs(32, 10)
-                            .addBox(-1.0F, -4.0F, -1.0F, 2.0F, 4.0F, 2.0F),
-                    PartPose.offsetAndRotation(-3.1F, -2.5F, 1.0F,
-                            -0.48F, 0.0F, -0.32F));
 
             root.addOrReplaceChild(CORE,
                     CubeListBuilder.create()
@@ -119,8 +106,8 @@ public final class WindClientEvents {
                     PartPose.offset(0.0F, 11.0F, 0.0F));
 
             // Tangential blades form three independently rotating, tapered rings.
-            addVortex(root, UPPER, 9.5F, 6.5F, 8, 4, 16, 0.0F);
-            addVortex(root, MIDDLE, 14.0F, 4.8F, 6, 4, 21, Mth.PI * 0.25F);
+            addVortex(root, UPPER, 9.5F, 6.0F, 8, 5, 16, 0.0F);
+            addVortex(root, MIDDLE, 14.0F, 4.5F, 6, 5, 21, Mth.PI * 0.25F);
             addVortex(root, LOWER, 18.5F, 2.8F, 4, 3, 26, Mth.PI * 0.5F);
 
             root.addOrReplaceChild(TIP,
@@ -146,7 +133,7 @@ public final class WindClientEvents {
                                 .texOffs(0, textureV)
                                 .addBox(-length * 0.5F, -1.0F, -1.0F,
                                         (float) length, 2.0F, 2.0F),
-                        PartPose.offsetAndRotation(x, 0.0F, z, 0.0F, angle, -0.24F));
+                        PartPose.offsetAndRotation(x, 0.0F, z, 0.0F, angle, -0.09F));
             }
         }
 
@@ -160,7 +147,7 @@ public final class WindClientEvents {
             head.y = 4.0F + bob * 0.65F;
             head.yRot = netHeadYaw * Mth.DEG_TO_RAD;
             head.xRot = headPitch * Mth.DEG_TO_RAD;
-            head.zRot = sway * 0.045F;
+            head.zRot = sway * 0.01F;
 
             core.y = 11.0F + bob * 0.4F;
             core.yRot = ageInTicks * 0.095F;
@@ -168,17 +155,17 @@ public final class WindClientEvents {
             core.zRot = Mth.PI * 0.25F;
 
             upper.y = 9.5F + bob * 0.48F;
-            upper.yRot = ageInTicks * 0.17F;
+            upper.yRot = ageInTicks * 0.072F;
             upper.xRot = 0.055F * sway + motion * 0.12F;
             upper.zRot = 0.075F * bob;
 
             middle.y = 14.0F + Mth.sin(ageInTicks * 0.13F - 0.7F) * 0.42F;
-            middle.yRot = ageInTicks * 0.24F;
+            middle.yRot = ageInTicks * 0.089F;
             middle.xRot = 0.08F * bob + motion * 0.16F;
             middle.zRot = -0.09F * sway;
 
-            lower.y = 18.5F + Mth.sin(ageInTicks * 0.13F - 1.4F) * 0.35F;
-            lower.yRot = ageInTicks * 0.32F;
+            lower.y = 18.5F + Mth.sin(ageInTicks * 0.13F - 1.4F) * 0.12F;
+            lower.yRot = ageInTicks * 0.11F;
             lower.x = sway * 0.45F;
             lower.z = bob * 0.45F;
             lower.xRot = motion * 0.2F;
@@ -187,7 +174,7 @@ public final class WindClientEvents {
             tip.x = Mth.cos(ageInTicks * 0.19F) * 0.65F;
             tip.z = Mth.sin(ageInTicks * 0.19F) * 0.65F;
             tip.y = 21.5F + bob * 0.3F;
-            tip.yRot = ageInTicks * 0.35F;
+            tip.yRot = ageInTicks * 0.12F;
             tip.zRot = Mth.PI * 0.25F;
         }
 

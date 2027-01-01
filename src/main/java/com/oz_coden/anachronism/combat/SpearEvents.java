@@ -50,11 +50,11 @@ public final class SpearEvents {
     private static final int MAX_TRACKED_TARGETS = 64;
     private static final double SAMPLE_RADIUS = MAX_REACH + 2.0D * MAX_SAMPLE_DISTANCE;
     private static final double MAX_CLOSING_SPEED = 1.5D;
-    private static final double MIN_CHARGE_FORWARD = 0.18D;
+    private static final double MIN_CHARGE_FORWARD = 0.14D;
     private static final double THRUST_THRESHOLD = 0.20D;
     private static final double THRUST_MULTIPLIER = 5.0D;
     private static final double THRUST_CAP = 4.0D;
-    private static final double CHARGE_THRESHOLD = 0.22D;
+    private static final double CHARGE_THRESHOLD = 0.16D;
     private static final double CHARGE_MULTIPLIER = 12.0D;
     private static final double CHARGE_CAP = 12.0D;
     private static final double EPSILON = 1.0E-7D;
@@ -67,8 +67,38 @@ public final class SpearEvents {
     private SpearEvents() {
     }
 
+    private record Jab(int slot) {}
+    private static final net.minecraftforge.network.simple.SimpleChannel JABS =
+            net.minecraftforge.network.NetworkRegistry.newSimpleChannel(
+                    new net.minecraft.resources.ResourceLocation("anachronism", "jab"),
+                    () -> "1", "1"::equals, "1"::equals);
+
+    static void requestJab(int slot) {
+        JABS.sendToServer(new Jab(slot));
+    }
+
+    private static void miss(ServerPlayer player, int slot) {
+        if (player == null || !canAct(player) || player.isUsingItem()
+                || slot != player.getInventory().selected) return;
+        ItemStack stack = player.getMainHandItem();
+        if (!(stack.getItem() instanceof SpearItem) || player.getCooldowns().isOnCooldown(stack.getItem())
+                || player.getAttackStrengthScale(0) < 0.99F) return;
+        State state = STATES.computeIfAbsent(player.getUUID(), ignored -> new State());
+        if (state.resolving || state.lastAttempt == clock || clock < state.nextThrust) return;
+        if (!tryLunge(player, stack, state)) return;
+        state.lastAttempt = state.lastActive = clock;
+        state.nextThrust = clock + THRUST_COOLDOWN;
+        player.resetAttackStrengthTicker();
+        stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
+    }
+
     public static synchronized void register() {
         if (!registered) {
+            JABS.messageBuilder(Jab.class, 0, net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER)
+                    .encoder((jab, buf) -> buf.writeByte(jab.slot()))
+                    .decoder(buf -> new Jab(buf.readByte()))
+                    .consumerMainThread((jab, ctx) -> miss(ctx.get().getSender(), jab.slot()))
+                    .add();
             MinecraftForge.EVENT_BUS.register(SpearEvents.class);
             registered = true;
         }
@@ -486,7 +516,7 @@ public final class SpearEvents {
 
     private static boolean tryLunge(ServerPlayer player, ItemStack stack, State state) {
         if (clock < state.nextLunge || !canAct(player) || player.isPassenger()
-                || !player.onGround() || player.getAbilities().flying
+                || player.isInWater() || player.isFallFlying() || player.getAbilities().flying
                 || player.getMainHandItem() != stack || stack.isEmpty()) {
             return false;
         }
@@ -496,7 +526,7 @@ public final class SpearEvents {
         }
         FoodData food = player.getFoodData();
         boolean creative = player.getAbilities().instabuild;
-        if (!creative && (food.getFoodLevel() <= 6 || !stack.isDamageableItem()
+        if (!creative && (food.getFoodLevel() < 6 || !stack.isDamageableItem()
                 || stack.getMaxDamage() - stack.getDamageValue() < 2)) {
             return false;
         }
@@ -506,16 +536,16 @@ public final class SpearEvents {
             return false;
         }
         // Cap the resulting forward component instead of stacking impulses indefinitely.
-        double impulse = Math.min(0.35D + 0.15D * level, 1.15D - velocity.dot(direction));
+        double impulse = Math.min((0.65D + 0.32D * level) * player.getLookAngle().horizontalDistance(), 1.8D - velocity.dot(direction));
         if (impulse <= EPSILON) {
             return false;
         }
         state.nextLunge = clock + LUNGE_COOLDOWN;
         if (!creative) {
-            food.setFoodLevel(food.getFoodLevel() - 1);
+            food.setFoodLevel(food.getFoodLevel() - level);
             food.setSaturation(Math.min(food.getSaturationLevel(), (float) food.getFoodLevel()));
         }
-        player.push(direction.x * impulse, 0.08D, direction.z * impulse);
+        player.push(direction.x * impulse, 0.0D, direction.z * impulse);
         player.hurtMarked = true;
         return true;
     }

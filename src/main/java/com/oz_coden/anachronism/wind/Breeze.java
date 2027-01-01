@@ -67,7 +67,7 @@ public class Breeze extends Monster {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.PHANTOM_AMBIENT;
+        return WindKit.GUST.get();
     }
 
     @Override
@@ -246,7 +246,7 @@ public class Breeze extends Monster {
             Breeze.this.getNavigation().stop();
             Breeze.this.setXxa(0.0F);
             Breeze.this.setZza(0.0F);
-            Breeze.this.playSound(SoundEvents.PHANTOM_FLAP, 0.8F, 1.45F);
+            Breeze.this.playSound(WindKit.GUST.get(), 0.8F, 1.45F);
             Breeze.this.windParticles(level, Breeze.this.getBbHeight() * 0.65D, 8, 0.35D);
         }
 
@@ -272,7 +272,7 @@ public class Breeze extends Monster {
                 return;
             }
             if (WindCharge.fire(level, Breeze.this, direction.normalize(), true)) {
-                Breeze.this.playSound(SoundEvents.SNOW_GOLEM_SHOOT, 1.25F, 0.75F);
+                Breeze.this.playSound(WindKit.GUST.get(), 1.25F, 0.75F);
                 Breeze.this.windParticles(level, Breeze.this.getEyeHeight(), 9, 0.24D);
             }
         }
@@ -300,7 +300,7 @@ public class Breeze extends Monster {
                     Breeze.this.setZza(0.0F);
                     Breeze.this.setDeltaMovement(horizontal.x, 0.48D, horizontal.z);
                     Breeze.this.hasImpulse = true;
-                    Breeze.this.playSound(SoundEvents.PHANTOM_FLAP, 0.75F, 1.1F);
+                    Breeze.this.playSound(WindKit.GUST.get(), 0.75F, 1.1F);
                     Breeze.this.windParticles(level, 0.12D, 7, 0.32D);
                     if (attempt != 0) {
                         this.clockwise = !this.clockwise;
