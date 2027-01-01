@@ -74,6 +74,10 @@ public final class CopperEquipment {
                             "textures/entity/horse/armor/horse_armor_copper.png"),
                     new Item.Properties().stacksTo(1)));
 
+    static void display(net.minecraft.world.item.CreativeModeTab.Output output) {
+        ITEMS.getEntries().forEach(entry -> output.accept(entry.get()));
+    }
+
     private CopperEquipment() {
     }
 

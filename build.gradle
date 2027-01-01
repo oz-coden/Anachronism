@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.oz_coden.anachronism'
-version = '0.1.0-dev'
+version = '0.1.0-alpha.1'
 base.archivesName = 'anachronism-1.20.1'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -31,3 +31,21 @@ jar.finalizedBy('reobfJar')
     }
     tasks.named('check') { dependsOn checkMath }
 }
+
+def generatedAssets = layout.buildDirectory.dir('generated/alphaResources')
+sourceSets.main.resources.srcDir(generatedAssets)
+def generateResources = tasks.register('generateModResources') {
+    inputs.files('tools/resources.py', 'tools/Art.java')
+    outputs.dir(generatedAssets)
+    doLast {
+        def target = generatedAssets.get().asFile
+        delete target
+        exec {
+            commandLine 'python', 'tools/resources.py', target
+        }
+        exec {
+            commandLine 'java', '-Djava.awt.headless=true', 'tools/Art.java', target
+        }
+    }
+}
+tasks.named('processResources') { dependsOn generateResources }

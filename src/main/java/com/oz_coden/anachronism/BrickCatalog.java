@@ -18,6 +18,9 @@ public final class BrickCatalog {
     private final DeferredRegister<Item> items = DeferredRegister.create(ForgeRegistries.ITEMS, Anachronism.MOD_ID);
     private final Set<String> paths = new HashSet<>();
     private boolean bound;
+    void display(net.minecraft.world.item.CreativeModeTab.Output output) {
+        items.getEntries().forEach(entry -> output.accept(entry.get()));
+    }
 
     public synchronized RegistryObject<Block> add(String path, Supplier<Block> factory) {
         if (bound) {
