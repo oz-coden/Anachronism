@@ -64,6 +64,22 @@ jobs:
           fetch "$forge-userdev.jar" e6d545fa88b8cf93bfacf1d61effa06e22180f575b93aff5e58c9767fca0e92a
           fetch "$forge-universal.jar" a3c07e6b33fe8a4b42fdb4841a37e3ffda62797366c7050c481d799d6d35831c
           fetch de/oceanlabs/mcp/mcp_config/1.20.1-20230612.114412/mcp_config-1.20.1-20230612.114412.zip f46d1050d8bed9046886b90a0d2fb80b4c6b5120fc35d32e5d37498dbe0a6d2a
+          # Stage artifacts and their POMs together so Gradle resolves both locally.
+          for artifact in \
+            net/minecraftforge/forgespi/7.0.1/forgespi-7.0.1 \
+            net/minecraftforge/mergetool/1.1.7/mergetool-1.1.7-api \
+            net/minecraftforge/accesstransformers/8.0.4/accesstransformers-8.0.4 \
+            cpw/mods/modlauncher/10.0.9/modlauncher-10.0.9 \
+            org/spongepowered/mixin/0.8.5/mixin-0.8.5 \
+            net/minecraftforge/srgutils/0.4.15/srgutils-0.4.15; do
+            mkdir -p "$repo/$(dirname "$artifact")"
+            for path in "$artifact.jar" "${artifact%-api}.pom"; do
+              echo "Fetching $path"
+              curl -fsSL --retry 3 --max-time 90 "https://maven.minecraftforge.net/$path" -o "$repo/$path" ||
+                curl -fsSL --retry 2 --max-time 90 "https://maven.minecraftforge.net/releases/$path" -o "$repo/$path"
+            done
+            unzip -tq "$repo/$artifact.jar"
+          done
           echo "FORGE_MIRROR_DIR=$repo" >> "$GITHUB_ENV"
       - name: Build and check Forge jar
         run: gradle --info --console=plain --no-daemon -Dorg.gradle.internal.http.connectionTimeout=15000 -Dorg.gradle.internal.http.socketTimeout=45000 --max-workers=4 -Dorg.gradle.jvmargs=-Xmx3G clean build --stacktrace
