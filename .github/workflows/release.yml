@@ -11,7 +11,7 @@ permissions:
   contents: read
 concurrency:
   group: anachronism-release
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -46,7 +46,7 @@ jobs:
         with:
           gradle-version: '8.8'
       - name: Build and check Forge jar
-        run: gradle --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3G clean build --stacktrace
+        run: gradle --info --console=plain --no-daemon -Dorg.gradle.internal.http.connectionTimeout=15000 -Dorg.gradle.internal.http.socketTimeout=45000 --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3G clean build --stacktrace
       - name: Stage verified distribution
         env:
           VERSION: ${{ steps.version.outputs.version }}
