@@ -2,7 +2,7 @@
 
 Minecraft Java Edition 1.20.1 向けに、「後のバージョンの要素が当時からあったら？」をテーマに建材や装備を独自に実装した Forge Mod です。
 
-## 0.1.0-alpha.8
+## 0.1.0-beta.1
 
 Minecraft 1.20.1 と Forge 47.3.0 を対象にしています。クライアントとサーバーの両方の mods ディレクトリに同じ Jar を配置してください。初期版のため、新規ワールドでの試用を推奨します。
 
@@ -68,3 +68,9 @@ javac --release 17 -d out src/main/java/com/oz_coden/anachronism/combat/MaceMath
 java -cp out com.oz_coden.anachronism.combat.MaceMathTest
 java -cp out com.oz_coden.anachronism.combat.SpearMathTest
 ```
+
+## リリース
+
+[GitHub Releases](https://github.com/oz-coden/Anachronism/releases) から Jar と SHA-256 チェックサムを取得できます。
+
+公開時は `build.gradle` と `src/main/resources/META-INF/mods.toml` のバージョンを揃え、README のバージョン表記も更新します。main にビルド設定または公開ワークフローの変更が入ると、GitHub Actions がビルドと検証を実行します。成功後に未公開のバージョンを `v<version>` として公開します。alpha・beta・rc はプレリリース扱いです。既存のリリースは上書きしません。修正後の再実行は Actions の Build and release から main を指定して実行できます。

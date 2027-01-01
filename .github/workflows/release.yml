@@ -1,0 +1,91 @@
+name: Build and release
+on:
+  push:
+    branches: [main]
+    paths:
+      - build.gradle
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: anachronism-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: version
+        name: Check version metadata
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, re, tomllib
+          version = re.search(r"^version = '([^']+)'", pathlib.Path('build.gradle').read_text(), re.M)[1]
+          assert re.fullmatch(r'\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?', version)
+          assert tomllib.loads(pathlib.Path('src/main/resources/META-INF/mods.toml').read_text())['mods'][0]['version'] == version
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              print('version=' + version, file=f)
+          PY
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
+      - name: Build and check Forge jar
+        run: gradle --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3G clean build --stacktrace
+      - name: Stage verified distribution
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir dist
+          jar="anachronism-1.20.1-$VERSION.jar"
+          cp "build/libs/$jar" dist/
+          cd dist
+          sha256sum "$jar" > "$jar.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distribution
+          path: dist/
+          if-no-files-found: error
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: distribution
+      - name: Publish verified jar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          jar="anachronism-1.20.1-$VERSION.jar"
+          sha256sum -c "$jar.sha256"
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag already exists. Skipping publication."
+            exit 0
+          fi
+          flags=()
+          if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$tag" "$jar" "$jar.sha256" --target "$GITHUB_SHA" \
+            --title "Anachronism $VERSION" "${flags[@]}" \
+            --notes "Minecraft Java 1.20.1 · Forge 47.3.0 · Java 17. Install the same JAR on the client and server. Back up existing worlds before upgrading."
