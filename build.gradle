@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.oz_coden.anachronism'
-version = '0.1.0-alpha.4'
+version = '0.1.0-alpha.5'
 base.archivesName = 'anachronism-1.20.1'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -21,7 +21,11 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-jar.finalizedBy('reobfJar')
+tasks.named('jar') {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    finalizedBy('reobfJar')
+}
 
 ['MaceMathTest', 'SpearMathTest', 'CombatMathChecks'].each { suite ->
     def checkMath = tasks.register("run${suite}", JavaExec) {
@@ -33,29 +37,61 @@ jar.finalizedBy('reobfJar')
 }
 
 def artLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+def compileArt = tasks.register('compileArt', JavaCompile) {
+    source = fileTree('tools') { include '*Art.java' }
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('artClasses')
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(17) }
+}
+
 def generatedAssets = layout.buildDirectory.dir('generated/alphaResources')
 sourceSets.main.resources.srcDir(generatedAssets)
 def generateResources = tasks.register('generateModResources') {
     inputs.files(fileTree('tools') { include '*.py', '*.java' })
+    dependsOn compileArt
     outputs.dir(generatedAssets)
     doLast {
         def target = generatedAssets.get().asFile
         delete target
         exec {
-            commandLine 'python', 'tools/resources.py', target
+            commandLine 'python', '-E', '-s', '-B', '-X', 'utf8', file('tools/resources.py'), target
         }
-        exec {
-            commandLine artLauncher.get().executablePath.asFile, '-Djava.awt.headless=true', 'tools/Art.java', target
+        ['Art', 'FinishArt'].each { tool ->
+            exec {
+                commandLine artLauncher.get().executablePath.asFile, '-Djava.awt.headless=true',
+                    '-Dfile.encoding=UTF-8', '-cp', compileArt.get().destinationDirectory.get().asFile, tool, target
+            }
         }
     }
 }
-tasks.named('processResources') { dependsOn generateResources }
+tasks.named('processResources') {
+    dependsOn generateResources
+    exclude 'textures.list'
+}
 
 def checkResources = tasks.register('checkModResources', Exec) {
-    dependsOn tasks.named('jar')
+    dependsOn 'reobfJar'
     def artifact = tasks.named('jar').flatMap { it.archiveFile }
     inputs.file(artifact)
     inputs.file('tools/check.py')
-    commandLine 'python', 'tools/check.py', artifact.get().asFile
+    commandLine 'python', '-E', '-s', '-B', '-X', 'utf8', file('tools/check.py'), artifact.get().asFile
 }
 tasks.named('check') { dependsOn checkResources }
+
+['LocatorRegression', 'LocatorAcceptanceMain'].each { suite ->
+    def regression = tasks.register("run${suite}", JavaExec) {
+        dependsOn testClasses
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = "com.oz_coden.anachronism.locator.${suite}"
+    }
+    tasks.named('check') { dependsOn regression }
+}
+
+def validateModelUV = tasks.register('validateModelUV', Exec) {
+    dependsOn 'reobfJar'
+    def artifact = tasks.named('jar').flatMap { it.archiveFile }
+    inputs.file(artifact)
+    inputs.file('tools/validate_resources.py')
+    commandLine 'python', '-E', '-s', '-B', '-X', 'utf8', file('tools/validate_resources.py'), artifact.get().asFile
+}
+tasks.named('check') { dependsOn validateModelUV }

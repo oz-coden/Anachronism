@@ -69,6 +69,11 @@ public class CopperGolem extends AbstractGolem {
         entityData.define(DATA_ENABLED, true);
     }
 
+    @Override
+    public boolean canChangeDimensions() {
+        return GolemKit.enabled() && super.canChangeDimensions();
+    }
+
     public int stage() {
         return entityData.get(DATA_STAGE);
     }

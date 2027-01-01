@@ -23,6 +23,8 @@ import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.CriticalHitEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -41,6 +43,7 @@ public final class MaceEvents {
         }
         IEventBus bus = MinecraftForge.EVENT_BUS;
         bus.addListener(EventPriority.LOWEST, true, MaceEvents::onAttackEntity);
+        bus.addListener(EventPriority.LOWEST, MaceEvents::onCriticalHit);
         bus.addListener(EventPriority.HIGHEST, true, MaceEvents::onLivingAttack);
         bus.addListener(EventPriority.LOWEST, true, MaceEvents::onLivingHurt);
         bus.addListener(EventPriority.LOWEST, true, MaceEvents::onLivingDamage);
@@ -66,6 +69,48 @@ public final class MaceEvents {
             return;
         }
         PENDING.put(player, new PendingHit(event, target, stack, player.serverLevel()));
+    }
+
+    private static int density(ItemStack stack) {
+        return stack.getEnchantmentLevel(Enchantments.SMITE) > 0
+                || stack.getEnchantmentLevel(Enchantments.BANE_OF_ARTHROPODS) > 0
+                ? 0 : Mth.clamp(stack.getEnchantmentLevel(CombatEnchants.DENSITY.get()), 0, 5);
+    }
+
+    private static double smashDistance(ServerPlayer player) {
+        double distance = player.fallDistance;
+        return Double.isFinite(distance) && distance > 1.5D && !player.onGround()
+                && !player.isFallFlying() && !player.getAbilities().flying
+                && !player.isPassenger() ? distance : 0.0D;
+    }
+
+    private static void onCriticalHit(CriticalHitEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)
+                || !player.serverLevel().getServer().isSameThread()
+                || event.getResult() == Event.Result.DENY
+                || (!event.isVanillaCritical() && event.getResult() != Event.Result.ALLOW)) {
+            return;
+        }
+        PendingHit hit = PENDING.get(player);
+        if (hit == null || hit.target != event.getTarget() || hit.attack != null
+                || hit.critical != null || !hit.isCurrent(player) || !positive(hit.baseDamage)) {
+            return;
+        }
+        double distance = smashDistance(player);
+        float modifier = event.getDamageModifier();
+        if (distance == 0.0D || !positive(modifier)) {
+            return;
+        }
+        // Player.attack multiplies only the charged attribute damage, not enchantment damage.
+        double bonus = MaceMath.bonus(distance, density(hit.stack));
+        float adjusted = (float) (modifier + bonus / hit.baseDamage);
+        if (!positive(adjusted) || adjusted <= modifier
+                || !positive(hit.baseDamage * adjusted)) {
+            return;
+        }
+        hit.critical = event;
+        hit.distance = distance;
+        event.setDamageModifier(adjusted);
     }
 
     private static void onLivingAttack(LivingAttackEvent event) {
@@ -110,18 +155,18 @@ public final class MaceEvents {
         ItemStack stack = hit.stack;
         boolean vanillaDamageEnchant = stack.getEnchantmentLevel(Enchantments.SMITE) > 0
                 || stack.getEnchantmentLevel(Enchantments.BANE_OF_ARTHROPODS) > 0;
-        int density = vanillaDamageEnchant ? 0 : Mth.clamp(
-                stack.getEnchantmentLevel(CombatEnchants.DENSITY.get()), 0, 5);
+        int density = density(stack);
         int breach = vanillaDamageEnchant || density > 0 ? 0 : Mth.clamp(
                 stack.getEnchantmentLevel(CombatEnchants.BREACH.get()), 0, 4);
 
-        double distance = player.fallDistance;
-        if (!Double.isFinite(distance) || distance < 0.0D || player.onGround()
-                || player.isFallFlying() || player.getAbilities().flying
-                || player.isPassenger()) {
+        // Never add a second bonus after modifying the critical multiplier.
+        // Non-critical attacks retain the existing late path without forcing a critical.
+        boolean early = hit.critical != null;
+        double distance = early ? hit.distance : smashDistance(player);
+        if (early && hit.critical.getResult() == Event.Result.DENY) {
             distance = 0.0D;
         }
-        double bonus = MaceMath.bonus(distance, density);
+        double bonus = early ? 0.0D : MaceMath.bonus(distance, density);
         if (!Double.isFinite(bonus) || bonus < 0.0D) {
             PENDING.remove(player);
             return;
@@ -134,13 +179,13 @@ public final class MaceEvents {
 
         float adjusted = (float) total;
         if (breach > 0 && !source.is(DamageTypeTags.BYPASSES_ARMOR)) {
-            adjusted = compensateArmor(hit.target, adjusted, breach);
+            adjusted = compensateArmor(hit, adjusted, breach);
         }
         if (!positive(adjusted)) {
             PENDING.remove(player);
             return;
         }
-        hit.smash = distance > 1.5D && bonus > 0.0D;
+        hit.smash = distance > 1.5D && (early || bonus > 0.0D);
         hit.distance = distance;
         hit.wind = hit.smash ? Mth.clamp(
                 stack.getEnchantmentLevel(CombatEnchants.WIND_BURST.get()), 0, 3) : 0;
@@ -150,12 +195,12 @@ public final class MaceEvents {
     }
 
     /*
-     * LivingHurtEvent precedes vanilla armor mitigation. Find an input whose
-     * normal armor output restores 15% of the blocked damage per Breach level.
-     * The original source, armor attributes and later reductions stay intact.
-     * This models vanilla armor, not arbitrary replacement damage pipelines.
+     * Preserve the original durability input for players. Apply their armor
+     * output ratio later, only to damage surviving the remaining reductions.
+     * Keep the existing inverse calculation for non-player targets.
      */
-    private static float compensateArmor(LivingEntity target, float amount, int level) {
+    private static float compensateArmor(PendingHit hit, float amount, int level) {
+        LivingEntity target = hit.target;
         float armor = target.getArmorValue();
         AttributeInstance toughnessAttribute = target.getAttribute(Attributes.ARMOR_TOUGHNESS);
         float toughness = toughnessAttribute == null ? 0.0F : (float) toughnessAttribute.getValue();
@@ -168,6 +213,14 @@ public final class MaceEvents {
             return amount;
         }
         double desired = normal + ((double) amount - normal) * (0.15D * level);
+        if (target instanceof Player) {
+            if (normal > 0.0F) {
+                hit.armorInput = amount;
+                hit.armorOutput = normal;
+                hit.breachRatio = desired / normal;
+            }
+            return amount;
+        }
         // Vanilla armor blocks at most 80%, so five times the requested
         // output is an upper bound for the inverse calculation.
         double low = amount;
@@ -211,6 +264,16 @@ public final class MaceEvents {
         }
         // Do not launch here: another subscriber can still cancel this event.
         hit.damage = event;
+        float remaining = event.getAmount();
+        if (hit.breachRatio > 1.0D && positive(remaining)
+                && hit.hurt.getAmount() == hit.armorInput) {
+            // Do not amplify unrelated excess damage or restore absorbed damage.
+            double extra = Math.min(remaining, hit.armorOutput) * (hit.breachRatio - 1.0D);
+            float adjusted = (float) (remaining + extra);
+            if (positive(adjusted) && adjusted > remaining) {
+                event.setAmount(adjusted);
+            }
+        }
     }
 
     /*
@@ -342,8 +405,13 @@ public final class MaceEvents {
         final ItemStack stack;
         final ServerLevel level;
         final long gameTime;
+        final float baseDamage;
+        CriticalHitEvent critical;
         LivingAttackEvent attack;
         LivingHurtEvent hurt;
+        float armorInput;
+        float armorOutput;
+        double breachRatio;
         float absorption;
         LivingDamageEvent damage;
         DamageSource source;
@@ -358,6 +426,11 @@ public final class MaceEvents {
             this.stack = stack;
             this.level = level;
             this.gameTime = level.getGameTime();
+            // Capture charge before Player.attack resets its attack strength ticker.
+            Player player = intent.getEntity();
+            float charge = player.getAttackStrengthScale(0.5F);
+            this.baseDamage = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE)
+                    * (0.2F + charge * charge * 0.8F);
         }
 
         boolean isCurrent(ServerPlayer player) {

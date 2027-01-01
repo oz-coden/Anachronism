@@ -315,7 +315,15 @@ public final class CopperChests {
         private static final int SIZE = 27;
         private NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
         private int viewers;
-        public boolean isViewed() { return viewers > 0; }
+        public boolean isViewed() {
+            if (viewers <= 0 || level == null) return false;
+            for (Player viewer : level.players()) {
+                if (!viewer.isSpectator() && viewer.containerMenu instanceof ChestMenu menu
+                        && menu.getContainer() == this) return true;
+            }
+            viewers = 0;
+            return false;
+        }
 
         public CopperChestEntity(BlockPos pos, BlockState state) {
             super(TYPE.get(), pos, state);

@@ -70,8 +70,8 @@ public final class ShelfEntity extends BlockEntity implements Container {
         if (!validSlot(slot)) {
             return;
         }
-        if (!stack.isEmpty() && stack.getCount() > getMaxStackSize()) {
-            stack.setCount(getMaxStackSize());
+        if (!stack.isEmpty() && stack.getCount() > Math.min(getMaxStackSize(), stack.getMaxStackSize())) {
+            return;
         }
         items.set(slot, stack.isEmpty() ? ItemStack.EMPTY : stack);
         sync();
@@ -128,6 +128,7 @@ public final class ShelfEntity extends BlockEntity implements Container {
             if (!entry.contains("Slot", net.minecraft.nbt.Tag.TAG_BYTE)) continue;
             int slot = entry.getByte("Slot") & 255;
             if (!validSlot(slot) || !items.get(slot).isEmpty()) continue;
+            if (!entry.contains("Count", net.minecraft.nbt.Tag.TAG_BYTE) || entry.getByte("Count") <= 0) continue;
             ItemStack stack = ItemStack.of(entry);
             if (!stack.isEmpty() && stack.getCount() <= stack.getMaxStackSize()) items.set(slot, stack);
         }

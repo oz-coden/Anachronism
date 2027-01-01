@@ -80,7 +80,7 @@ public final class BundleTooltip {
             addOmitted(tooltip, size - end);
         }
 
-        if (size > 1) {
+        if (size > 1 && BundleScrollClient.showHint(bag, event.getEntity())) {
             tooltip.add(Component.translatableWithFallback(
                     KEY_PREFIX + "scroll_hint",
                     "Hover and scroll with an empty cursor to select")

@@ -381,7 +381,7 @@ public final class BundleStore {
                     return false;
                 }
                 CompoundTag entry = save(stack);
-                if (!outputBudget.accept(entry, 2)) {
+                if (!outputBudget.accept(entry, 1)) {
                     return false;
                 }
                 serialized.add(entry);

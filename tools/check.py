@@ -3,10 +3,16 @@ import json
 import sys
 from zipfile import ZipFile
 
+if not __debug__:
+    raise RuntimeError('Resource checks require Python assertions')
+
 with ZipFile(sys.argv[1]) as jar:
     assert jar.testzip() is None
-    names = set(jar.namelist())
-    data = {n: json.loads(jar.read(n)) for n in names if n.endswith('.json')}
+    entries = jar.namelist()
+    names = set(entries)
+    assert len(names) == len(entries), 'Duplicate jar entries'
+    assert 'textures.list' not in names, 'Generator inventory packaged in jar'
+    data = {n: json.loads(jar.read(n)) for n in sorted(names) if n.endswith('.json')}
     prefix = 'assets/anachronism/'
     ja = data[prefix+'lang/ja_jp.json']
     assert ja.keys() == data[prefix+'lang/en_us.json'].keys()

@@ -1,11 +1,13 @@
 package com.oz_coden.anachronism.future;
 
+import java.util.function.IntPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.WorldlyContainer;
@@ -162,26 +164,31 @@ public final class CrafterEntity extends BlockEntity implements WorldlyContainer
 
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        if (!validSlot(slot) || disabled(slot) || stack.isEmpty()) {
+        return canPlaceBalanced(this, this::disabled, slot, stack);
+    }
+
+    static boolean canPlaceBalanced(Container container, IntPredicate disabled,
+            int slot, ItemStack stack) {
+        if (!validSlot(slot) || disabled.test(slot) || stack.isEmpty()) {
             return false;
         }
 
-        ItemStack target = items.get(slot);
+        ItemStack target = container.getItem(slot);
         if (target.isEmpty()) {
             return true;
         }
 
         if (!ItemStack.isSameItemSameTags(target, stack)
-                || target.getCount() >= Math.min(getMaxStackSize(), target.getMaxStackSize())) {
+                || target.getCount() >= Math.min(container.getMaxStackSize(), target.getMaxStackSize())) {
             return false;
         }
 
         for (int other = 0; other < SLOT_COUNT; other++) {
-            if (other == slot || disabled(other)) {
+            if (other == slot || disabled.test(other)) {
                 continue;
             }
 
-            ItemStack candidate = items.get(other);
+            ItemStack candidate = container.getItem(other);
             if (candidate.isEmpty()) {
                 return false;
             }

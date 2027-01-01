@@ -11,7 +11,7 @@ blocks = []
 def save(path, value):
     target = out / (path + '.json')
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding='utf8')
+    target.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding='utf8', newline='\n')
 
 def asset(path, value):
     save('assets/anachronism/' + path, value)
@@ -140,12 +140,12 @@ assert len(blocks)==len(set(blocks))==29
 
 import data, models, machines, recipes, gear, gear_models, wind_loot
 pickaxe = out / 'data/minecraft/tags/blocks/mineable/pickaxe.json'
-original = json.loads(pickaxe.read_text())['values']
+original = json.loads(pickaxe.read_text(encoding='utf8'))['values']
 for generator in (data, models, machines, recipes, gear, gear_models, wind_loot):
     generator.generate(out)
-merged = json.loads(pickaxe.read_text())
+merged = json.loads(pickaxe.read_text(encoding='utf8'))
 merged['values'] = sorted(set(original + merged['values']))
-pickaxe.write_text(json.dumps(merged, indent=2), encoding='utf8')
+pickaxe.write_text(json.dumps(merged, indent=2), encoding='utf8', newline='\n')
 
 import leaf_models
 leaf_models.generate(out)
@@ -180,4 +180,4 @@ for path in (out/'assets/anachronism/models').rglob('*.json'):
     for ref in json.loads(path.read_text(encoding='utf8')).get('textures', {}).values():
         if ref.startswith(ns):
             textures.add(ref[len(ns):])
-(out/'textures.list').write_text('\n'.join(sorted(textures)),encoding='utf8')
+(out/'textures.list').write_text('\n'.join(sorted(textures)),encoding='utf8',newline='\n')

@@ -185,7 +185,7 @@ public final class CraftLogic {
         if (level.hasChunkAt(destination)) {
             Container target = HopperBlockEntity.getContainerAt(level, destination);
             if (target instanceof CrafterEntity next && next != source) {
-                while (!leftover.isEmpty()) {
+                while (!leftover.isEmpty() && isCurrent(level, destination, next)) {
                     ItemStack one = leftover.copyWithCount(1);
                     if (!insertContainer(next, accessSide, one).isEmpty()) break;
                     leftover.shrink(1);

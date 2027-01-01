@@ -159,6 +159,8 @@ final class CushionSeat extends Entity {
             }
         }
 
+        result = safeLocation(server, passenger, anchor.above());
+        if (result != null) return result;
         // Do not force a teleport through solid blocks or into an unloaded chunk.
         return position();
     }
@@ -184,6 +186,11 @@ final class CushionSeat extends Entity {
         if (!level.getWorldBorder().isWithinBounds(bounds)
                 || !level.noCollision(passenger, bounds)) {
             return null;
+        }
+        AABB inside = bounds.deflate(1.0e-6);
+        for (BlockPos cell : BlockPos.betweenClosed(BlockPos.containing(inside.minX, inside.minY, inside.minZ),
+                BlockPos.containing(inside.maxX, inside.maxY, inside.maxZ))) {
+            if (!level.hasChunkAt(cell) || dangerous(level.getBlockState(cell))) return null;
         }
         return location;
     }

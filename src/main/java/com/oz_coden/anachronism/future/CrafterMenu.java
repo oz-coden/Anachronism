@@ -224,7 +224,8 @@ public final class CrafterMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            return !disabled(gridIndex) && container.canPlaceItem(gridIndex, stack);
+            return CrafterEntity.canPlaceBalanced(container, CrafterMenu.this::disabled,
+                    gridIndex, stack);
         }
 
         @Override

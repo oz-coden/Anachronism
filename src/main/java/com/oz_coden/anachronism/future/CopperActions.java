@@ -3,11 +3,13 @@ package com.oz_coden.anachronism.future;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.dispenser.DispenseItemBehavior;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.player.Player;
@@ -16,7 +18,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.LightningRodBlock;
+import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.WeatheringCopper.WeatherState;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -197,7 +201,7 @@ public final class CopperActions {
     private static void onGameEvent(VanillaGameEvent event) {
         if (event.isCanceled() || event.getVanillaEvent() != GameEvent.LIGHTNING_STRIKE
                 || !(event.getLevel() instanceof ServerLevel level)
-                || !(event.getContext().sourceEntity() instanceof LightningBolt)) {
+                || !(event.getContext().sourceEntity() instanceof LightningBolt bolt)) {
             return;
         }
 
@@ -218,20 +222,24 @@ public final class CopperActions {
         BlockState source = level.getBlockState(origin);
         Finish finish = CopperSet.finish(source.getBlock());
         String base = CopperSet.base(source.getBlock());
-        if (finish == null || finish.waxed() || base == null) {
-            return;
-        }
-        if (finish.age() != WeatherState.UNAFFECTED
-                && !clean(level, origin, source, base, WeatherState.UNAFFECTED)) {
+        if (finish == null) {
+            if (!vanillaCopper(source.getBlock())) {
+                return;
+            }
+        } else if (finish.waxed() || base == null
+                || (finish.age() != WeatherState.UNAFFECTED
+                && !clean(level, origin, source, base, WeatherState.UNAFFECTED))) {
             return;
         }
 
-        int walks = 3 + level.random.nextInt(3);
+        // Keep the supplementary walk independent of vanilla's random stream.
+        RandomSource random = RandomSource.create(bolt.getUUID().getLeastSignificantBits());
+        int walks = 3 + random.nextInt(3);
         for (int i = 0; i < walks; i++) {
             BlockPos cursor = origin;
-            int steps = 1 + level.random.nextInt(8);
+            int steps = 1 + random.nextInt(8);
             for (int j = 0; j < steps; j++) {
-                BlockPos next = cleanNearby(level, cursor);
+                BlockPos next = cleanNearby(level, cursor, random);
                 if (next == null) {
                     break;
                 }
@@ -240,15 +248,28 @@ public final class CopperActions {
         }
     }
 
-    private static BlockPos cleanNearby(ServerLevel level, BlockPos center) {
+    private static boolean vanillaCopper(Block block) {
+        if (!(block instanceof WeatheringCopper)) {
+            return false;
+        }
+        Block first = WeatheringCopper.getFirst(block);
+        return first == Blocks.COPPER_BLOCK || first == Blocks.CUT_COPPER
+                || first == Blocks.CUT_COPPER_STAIRS || first == Blocks.CUT_COPPER_SLAB;
+    }
+
+    private static BlockPos cleanNearby(ServerLevel level, BlockPos center, RandomSource random) {
         for (int attempt = 0; attempt < 10; attempt++) {
-            BlockPos pos = center.offset(level.random.nextInt(3) - 1,
-                    level.random.nextInt(3) - 1, level.random.nextInt(3) - 1);
+            BlockPos pos = center.offset(random.nextInt(3) - 1,
+                    random.nextInt(3) - 1, random.nextInt(3) - 1);
             if (level.isOutsideBuildHeight(pos) || !level.hasChunkAt(pos)) {
                 continue;
             }
             BlockState source = level.getBlockState(pos);
             Finish finish = CopperSet.finish(source.getBlock());
+            if (finish == null && vanillaCopper(source.getBlock())) {
+                // LightningBolt owns all vanilla copper state changes and sparks.
+                return pos;
+            }
             String base = CopperSet.base(source.getBlock());
             if (finish == null || finish.waxed() || base == null) {
                 continue;

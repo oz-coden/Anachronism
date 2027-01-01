@@ -68,8 +68,9 @@ public class LeafLitterFeature extends Feature<NoneFeatureConfiguration> {
                 continue;
             }
 
-            if (!chunk.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y),
-                    QuartPos.fromBlock(z)).is(BiomeTags.IS_FOREST)) {
+            var biome = chunk.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y),
+                    QuartPos.fromBlock(z));
+            if (!biome.is(BiomeTags.IS_FOREST) && !biome.is(BiomeTags.IS_TAIGA)) {
                 continue;
             }
 

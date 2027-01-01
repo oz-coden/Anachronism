@@ -18,7 +18,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ThrowableProjectile;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -26,9 +27,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.network.NetworkHooks;
 
-public final class WindCharge extends ThrowableProjectile {
+public final class WindCharge extends Projectile {
     private static final EntityDataAccessor<Boolean> FROM_BREEZE =
             SynchedEntityData.defineId(WindCharge.class, EntityDataSerializers.BOOLEAN);
 
@@ -127,8 +129,13 @@ public final class WindCharge extends ThrowableProjectile {
     }
 
     @Override
-    protected float getGravity() {
-        return 0.0F;
+    public boolean isOnPortalCooldown() {
+        // Exclude this projectile from the end gateway's own entity scan.
+        return true;
+    }
+
+    private float flightDrag() {
+        return isInWater() ? 0.8F : 0.99F;
     }
 
     @Override
@@ -138,8 +145,7 @@ public final class WindCharge extends ThrowableProjectile {
 
     @Override
     protected void checkInsideBlocks() {
-        // Wind charges neither activate block contact behavior nor enter portals.
-        // Solid collision is handled by ThrowableProjectile's swept ray instead.
+        // Skip block contact behavior; the server performs a swept ray instead.
     }
 
     @Override
@@ -148,8 +154,10 @@ public final class WindCharge extends ThrowableProjectile {
             // Prediction is visual only. Spawn, collision and removal are authoritative.
             Vec3 motion = getDeltaMovement();
             if (finite(motion) && motion.lengthSqr() <= MAX_SPEED * MAX_SPEED) {
+                updateInWaterStateAndDoFluidPushing();
+                float drag = flightDrag();
                 setPos(position().add(motion));
-                setDeltaMovement(motion.scale(0.99D));
+                setDeltaMovement(motion.scale(drag));
                 level().addParticle(isFromBreeze() ? ParticleTypes.CLOUD : ParticleTypes.POOF,
                         getX(), getY(), getZ(), -motion.x * 0.035D,
                         -motion.y * 0.035D, -motion.z * 0.035D);
@@ -185,9 +193,36 @@ public final class WindCharge extends ThrowableProjectile {
         }
 
         flightTicks++;
-        // Retain vanilla swept collision, projectile ownership bookkeeping and
-        // Forge's projectile-impact cancellation hook on the logical server.
+        // Projectile.tick retains ownership and base fluid bookkeeping without
+        // ThrowableProjectile's portal and gateway transfer branches.
         super.tick();
+        if (isRemoved() || detonated) {
+            return;
+        }
+        if (level() != server || !position().equals(start) || !getDeltaMovement().equals(motion)) {
+            return;
+        }
+
+        HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
+        if (hit.getType() != HitResult.Type.MISS
+                && !ForgeEventFactory.onProjectileImpact(this, hit)) {
+            onHit(hit);
+        }
+        if (isRemoved() || detonated || level() != server
+                || !position().equals(start) || !getDeltaMovement().equals(motion)) {
+            return;
+        }
+
+        updateRotation();
+        if (isInWater()) {
+            for (int i = 0; i < 4; i++) {
+                server.addParticle(ParticleTypes.BUBBLE, end.x - motion.x * 0.25D,
+                        end.y - motion.y * 0.25D, end.z - motion.z * 0.25D,
+                        motion.x, motion.y, motion.z);
+            }
+        }
+        setDeltaMovement(motion.scale(flightDrag()));
+        setPos(end);
     }
 
     @Override

@@ -40,16 +40,12 @@ public final class CopperGolemRenderer extends MobRenderer<CopperGolem, CopperGo
 
     @SubscribeEvent
     public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        if (GolemKit.enabled()) {
-            event.registerLayerDefinition(MODEL_LAYER, CopperModel::createLayer);
-        }
+        event.registerLayerDefinition(MODEL_LAYER, CopperModel::createLayer);
     }
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        if (GolemKit.enabled()) {
-            event.registerEntityRenderer(GolemKit.COPPER_GOLEM.get(), CopperGolemRenderer::new);
-        }
+        event.registerEntityRenderer(GolemKit.COPPER_GOLEM.get(), CopperGolemRenderer::new);
     }
 
     @Override

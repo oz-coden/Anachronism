@@ -18,12 +18,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.AbstractSkullBlock;
 import net.minecraft.world.scores.Team;
-import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.ModLoadingContext;
-import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 
 /**
@@ -41,9 +38,8 @@ public final class LocatorKit {
     private static final int DEFAULT_COLOR = 0xFFFFFF;
     private static final String HIDDEN_TAG = "anachronism.locator.hidden";
 
-    private static final ForgeConfigSpec CONFIG;
-    private static final ForgeConfigSpec.BooleanValue ENABLED;
-    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> OPT_OUT;
+    private static boolean enabled;
+    private static Set<UUID> excluded = Set.of();
 
     private static GameRules.Key<GameRules.BooleanValue> locatorRule;
 
@@ -51,19 +47,33 @@ public final class LocatorKit {
             .comparingDouble(Candidate::distanceSquared)
             .thenComparingInt(candidate -> candidate.player().getId());
 
-    static {
-        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
-        builder.push("locator");
-        ENABLED = builder
-                .comment("Enable the server-side player locator. False overrides the game rule.")
-                .define("enabled", true);
-        OPT_OUT = builder
-                .comment("Player UUIDs excluded from all outgoing locator marks.",
-                        "Use canonical UUID strings with hyphens. These players may still receive marks.")
-                .defineListAllowEmpty(List.of("optOutUuids"), List.<String>of(),
-                        LocatorKit::isCanonicalUuid);
-        builder.pop();
-        CONFIG = builder.build();
+    // Read the existing per-world file locally. Forge SERVER specs are sent to clients.
+    private static void loadPrivacy(net.minecraftforge.event.server.ServerStartingEvent event) {
+        enabled = false;
+        excluded = Set.of();
+        var file = event.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
+                .resolve("serverconfig/anachronism-locator-server.toml");
+        try {
+            if (java.nio.file.Files.notExists(file)) {
+                java.nio.file.Files.createDirectories(file.getParent());
+                java.nio.file.Files.writeString(file, "[locator]\nenabled = true\noptOutUuids = []\n",
+                        java.nio.file.StandardOpenOption.CREATE_NEW);
+            }
+            try (var cfg = com.electronwill.nightconfig.core.file.FileConfig.of(file)) {
+                cfg.load();
+                Object values = cfg.get("locator.optOutUuids");
+                if (!(values instanceof List<?> list)) throw new IllegalArgumentException();
+                Set<UUID> hidden = new HashSet<>();
+                for (Object entry : list) {
+                    if (!isCanonicalUuid(entry)) throw new IllegalArgumentException();
+                    hidden.add(UUID.fromString((String) entry));
+                }
+                excluded = Set.copyOf(hidden);
+                enabled = Boolean.TRUE.equals(cfg.get("locator.enabled"));
+            }
+        } catch (RuntimeException | java.io.IOException invalid) {
+            com.mojang.logging.LogUtils.getLogger().warn("Invalid locator configuration; locator disabled");
+        }
     }
 
     private LocatorKit() {
@@ -71,8 +81,7 @@ public final class LocatorKit {
 
     /** Called once from the mod constructor with the mod event bus. */
     public static void register(IEventBus bus) {
-        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, CONFIG,
-                "anachronism-locator-server.toml");
+        MinecraftForge.EVENT_BUS.addListener(LocatorKit::loadPrivacy);
         LocatorNetwork.register();
         bus.addListener(LocatorKit::commonSetup);
         MinecraftForge.EVENT_BUS.addListener(LocatorKit::serverTick);
@@ -106,21 +115,13 @@ public final class LocatorKit {
             return;
         }
 
-        boolean enabled = locatorRule != null && CONFIG.isLoaded() && ENABLED.get();
-        Set<UUID> excluded = new HashSet<>();
-        if (enabled) {
-            for (String uuid : OPT_OUT.get()) {
-                excluded.add(UUID.fromString(uuid));
-            }
-        }
-
         for (ServerLevel level : server.getAllLevels()) {
             List<ServerPlayer> viewers = level.players();
             if (viewers.isEmpty()) {
                 continue;
             }
 
-            if (!enabled || !level.getGameRules().getBoolean(locatorRule)) {
+            if (!enabled || locatorRule == null || !level.getGameRules().getBoolean(locatorRule)) {
                 for (ServerPlayer viewer : viewers) {
                     LocatorNetwork.send(viewer, List.of());
                 }

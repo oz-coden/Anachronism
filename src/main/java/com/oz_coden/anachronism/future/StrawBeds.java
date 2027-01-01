@@ -171,20 +171,14 @@ public final class StrawBeds {
             return;
         }
 
-        Map<UUID, SleepCandidate> candidates = PENDING.remove(level);
+        Map<UUID, SleepCandidate> candidates = PENDING.get(level);
         if (candidates == null) {
             return;
         }
 
-        for (Map.Entry<UUID, SleepCandidate> entry : candidates.entrySet()) {
-            SleepCandidate candidate = entry.getValue();
-            if (!candidate.wokeAfterTimeChange
+        for (SleepCandidate candidate : candidates.values()) {
+            if (candidate.invalidated || !candidate.wokeAfterTimeChange
                     || level.getDayTime() <= candidate.oldTime) {
-                continue;
-            }
-
-            ServerPlayer player = level.getServer().getPlayerList().getPlayer(entry.getKey());
-            if (player == null || player.serverLevel() != level || player.isSleeping()) {
                 continue;
             }
 
@@ -201,6 +195,7 @@ public final class StrawBeds {
 
             consumeBed(level, head, candidate.facing);
         }
+        PENDING.remove(level);
     }
 
     private static void onLevelUnload(LevelEvent.Unload event) {
@@ -267,6 +262,7 @@ public final class StrawBeds {
         private final Direction facing;
         private final long oldTime;
         private boolean wokeAfterTimeChange;
+        private boolean invalidated;
 
         private SleepCandidate(BlockPos head, Direction facing, long oldTime) {
             this.head = head;
@@ -310,6 +306,26 @@ public final class StrawBeds {
                     SPAWN_GUARD.set(previous);
                 }
             }
+        }
+
+        @Override
+        public void onRemove(BlockState state, Level level, BlockPos pos,
+                             BlockState newState, boolean isMoving) {
+            if (level instanceof ServerLevel serverLevel
+                    && (!newState.is(this)
+                    || state.getValue(PART) != newState.getValue(PART)
+                    || state.getValue(FACING) != newState.getValue(FACING))) {
+                Map<UUID, SleepCandidate> candidates = PENDING.get(serverLevel);
+                if (candidates != null) {
+                    for (SleepCandidate candidate : candidates.values()) {
+                        if (candidate.head.equals(pos)
+                                || candidate.head.relative(candidate.facing.getOpposite()).equals(pos)) {
+                            candidate.invalidated = true;
+                        }
+                    }
+                }
+            }
+            super.onRemove(state, level, pos, newState, isMoving);
         }
 
         @Override

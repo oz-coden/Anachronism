@@ -34,7 +34,9 @@ public final class SelectableBundleItem extends Item {
 
         ItemStack target = slot.getItem();
         if (target.isEmpty()) {
-            extractToSlot(bag, slot);
+            if (BundleNetwork.authorizeExtraction(player, slot, bag, true)) {
+                extractToSlot(bag, slot);
+            }
         } else if (canStore(target) && slot.mayPickup(player)) {
             insertFromSlot(bag, slot, target, player);
         }
@@ -48,7 +50,7 @@ public final class SelectableBundleItem extends Item {
         if (action != ClickAction.SECONDARY) {
             return false;
         }
-        if (bag.getCount() != 1 || !slot.isActive()
+        if (slot.container != player.getInventory() || bag.getCount() != 1 || !slot.isActive()
                 || !slot.mayPickup(player) || !slot.mayPlace(bag)
                 || !slot.allowModification(player)
                 || !ItemStack.matches(slot.getItem(), bag)
@@ -60,6 +62,10 @@ public final class SelectableBundleItem extends Item {
         ItemStack updatedBag = bag.copy();
         ItemStack updatedCursor;
         if (carried.isEmpty()) {
+            if (slot.container != player.getInventory()
+                    || !BundleNetwork.authorizeExtraction(player, slot, bag, false)) {
+                return true;
+            }
             ItemStack preview = BundleStore.extract(updatedBag, CAPACITY);
             if (preview.isEmpty()) {
                 return true;
@@ -102,8 +108,9 @@ public final class SelectableBundleItem extends Item {
             return true;
         }
 
-        slot.set(updatedBag);
+        slot.set(updatedBag.copy());
         if (!ItemStack.matches(slot.getItem(), updatedBag)) {
+            slot.set(bag);
             access.set(originalCursor);
         }
         return true;
@@ -168,8 +175,11 @@ public final class SelectableBundleItem extends Item {
 
         // safeInsert may mutate its argument and may accept only a prefix.
         int offeredCount = offered.getCount();
-        ItemStack remainder = slot.safeInsert(offered.copy());
-        int accepted = offeredCount - remainder.getCount();
+        if (!slot.getItem().isEmpty()) return;
+        slot.safeInsert(offered.copy());
+        ItemStack stored = slot.getItem();
+        if (!ItemStack.isSameItemSameTags(stored, offered)) return;
+        int accepted = stored.getCount();
         if (accepted <= 0 || accepted > offeredCount) {
             return;
         }

@@ -1,14 +1,17 @@
 package com.oz_coden.anachronism.combat;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -19,14 +22,18 @@ import net.minecraft.world.food.FoodData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.ItemAttributeModifierEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -40,6 +47,8 @@ public final class SpearEvents {
     private static final int STATE_TIMEOUT = 60;
     private static final double MAX_REACH = 5.5D;
     private static final double MAX_SAMPLE_DISTANCE = 2.0D;
+    private static final int MAX_TRACKED_TARGETS = 64;
+    private static final double SAMPLE_RADIUS = MAX_REACH + 2.0D * MAX_SAMPLE_DISTANCE;
     private static final double MAX_CLOSING_SPEED = 1.5D;
     private static final double MIN_CHARGE_FORWARD = 0.18D;
     private static final double THRUST_THRESHOLD = 0.20D;
@@ -51,6 +60,7 @@ public final class SpearEvents {
     private static final double EPSILON = 1.0E-7D;
 
     private static final Map<UUID, State> STATES = new HashMap<>();
+    private static final ThreadLocal<PendingHit> PENDING_HIT = new ThreadLocal<>();
     private static long clock;
     private static boolean registered;
 
@@ -64,44 +74,65 @@ public final class SpearEvents {
         }
     }
 
+    private record Motion(int entityId, int rootId, ResourceKey<Level> dimension,
+                          long tick, Vec3 position, Vec3 movement) {
+        private static Motion sample(LivingEntity entity, Motion previous) {
+            Entity root = entity.getRootVehicle();
+            Vec3 position = root.position();
+            Vec3 movement = null;
+            if (previous != null && previous.tick == clock - 1L && previous.matches(entity)) {
+                movement = validMovement(position.subtract(previous.position));
+            }
+            return new Motion(entity.getId(), root.getId(), entity.level().dimension(),
+                    clock, position, movement);
+        }
+
+        private boolean matches(LivingEntity entity) {
+            return entityId == entity.getId() && rootId == entity.getRootVehicle().getId()
+                    && dimension.equals(entity.level().dimension());
+        }
+
+        private boolean usable(LivingEntity entity) {
+            return tick == clock && movement != null && matches(entity);
+        }
+    }
+
     private static final class State {
         private final Map<UUID, Long> targetUntil = new HashMap<>();
+        private Map<UUID, Motion> targets = new HashMap<>();
+        private Motion attacker;
         private long lastActive;
-        private long lastSample = -2L;
         private long lastAttempt = -1L;
         private long nextThrust;
         private long nextLunge;
-        private int sourceId = -1;
-        private Vec3 previousPosition;
-        private Vec3 movement = Vec3.ZERO;
         private boolean resolving;
 
         private void clearMotion() {
-            lastSample = -2L;
-            sourceId = -1;
-            previousPosition = null;
-            movement = Vec3.ZERO;
+            attacker = null;
+            targets.clear();
         }
 
         private void sample(ServerPlayer player) {
-            Entity source = player.getRootVehicle();
-            Vec3 position = source.position();
-            movement = Vec3.ZERO;
-            if (lastSample == clock - 1L && sourceId == source.getId() && previousPosition != null) {
-                movement = validMovement(position.subtract(previousPosition));
+            attacker = Motion.sample(player, attacker);
+            List<LivingEntity> nearby = new ArrayList<>();
+            Entity root = player.getRootVehicle();
+            player.serverLevel().getEntities(EntityTypeTest.forClass(LivingEntity.class),
+                    player.getBoundingBox().inflate(SAMPLE_RADIUS),
+                    entity -> entity.isAlive() && !entity.isSpectator()
+                            && entity.getRootVehicle() != root,
+                    nearby, MAX_TRACKED_TARGETS);
+            Map<UUID, Motion> next = new HashMap<>();
+            for (LivingEntity entity : nearby) {
+                UUID id = entity.getUUID();
+                next.put(id, Motion.sample(entity, targets.get(id)));
             }
-            sourceId = source.getId();
-            previousPosition = position;
-            lastSample = clock;
+            targets = next;
             lastActive = clock;
             targetUntil.values().removeIf(until -> until <= clock);
         }
 
         private Vec3 currentMovement(ServerPlayer player) {
-            if (sourceId != player.getRootVehicle().getId() || lastSample < clock - 1L) {
-                return Vec3.ZERO;
-            }
-            return movement;
+            return attacker != null && attacker.usable(player) ? attacker.movement() : Vec3.ZERO;
         }
     }
 
@@ -120,7 +151,8 @@ public final class SpearEvents {
         }
         clock++;
         STATES.values().removeIf(state -> clock - state.lastActive > STATE_TIMEOUT);
-        for (ServerPlayer player : List.copyOf(event.getServer().getPlayerList().getPlayers())) {
+        List<ServerPlayer> players = List.copyOf(event.getServer().getPlayerList().getPlayers());
+        for (ServerPlayer player : players) {
             ItemStack stack = player.getMainHandItem();
             if (!(stack.getItem() instanceof SpearItem) || !canAct(player)) {
                 State existing = STATES.get(player.getUUID());
@@ -132,6 +164,14 @@ public final class SpearEvents {
 
             State state = STATES.computeIfAbsent(player.getUUID(), ignored -> new State());
             state.sample(player);
+        }
+        // Finish all motion samples before any charge can trigger damage callbacks.
+        for (ServerPlayer player : players) {
+            State state = STATES.get(player.getUUID());
+            ItemStack stack = player.getMainHandItem();
+            if (state == null || !(stack.getItem() instanceof SpearItem) || !canAct(player)) {
+                continue;
+            }
             if (player.isUsingItem() && player.getUsedItemHand() == InteractionHand.MAIN_HAND
                     && player.getUseItem() == stack && player.getTicksUsingItem() >= CHARGE_WARMUP
                     && !player.getCooldowns().isOnCooldown(stack.getItem())) {
@@ -143,7 +183,7 @@ public final class SpearEvents {
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            STATES.remove(player.getUUID());
+            clearMotion(player);
         }
     }
 
@@ -231,7 +271,7 @@ public final class SpearEvents {
 
     private static LivingEntity firstHit(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        double reach = player.getAttributeValue(ForgeMod.ENTITY_REACH.get());
+        double reach = player.getEntityReach();
         if (!Double.isFinite(reach) || reach <= 0.0D) {
             return null;
         }
@@ -312,22 +352,24 @@ public final class SpearEvents {
     }
 
     private static double closingSpeed(ServerPlayer player, LivingEntity target, State state) {
-        Entity targetSource = target.getRootVehicle();
+        Motion attacker = state.attacker;
+        Motion defender = state.targets.get(target.getUUID());
+        if (attacker == null || defender == null || !attacker.usable(player) || !defender.usable(target)) {
+            return 0.0D;
+        }
         Vec3 offset = target.position().subtract(player.position());
         Vec3 horizontal = new Vec3(offset.x, 0.0D, offset.z);
         if (!finite(horizontal) || horizontal.lengthSqr() < EPSILON) {
             return 0.0D;
         }
-        Vec3 targetMotion = validMovement(targetSource.position().subtract(
-                targetSource.xo, targetSource.yo, targetSource.zo));
-        Vec3 relative = state.currentMovement(player).subtract(targetMotion);
+        Vec3 relative = attacker.movement().subtract(defender.movement());
         double speed = relative.dot(horizontal.normalize());
         return Double.isFinite(speed) ? Mth.clamp(speed, 0.0D, MAX_CLOSING_SPEED) : 0.0D;
     }
 
     private static Vec3 validMovement(Vec3 movement) {
         if (!finite(movement) || movement.lengthSqr() > MAX_SAMPLE_DISTANCE * MAX_SAMPLE_DISTANCE) {
-            return Vec3.ZERO;
+            return null;
         }
         return new Vec3(movement.x, 0.0D, movement.z);
     }
@@ -342,6 +384,68 @@ public final class SpearEvents {
 
     private static boolean finite(Vec3 vector) {
         return Double.isFinite(vector.x) && Double.isFinite(vector.y) && Double.isFinite(vector.z);
+    }
+
+    private static final class PendingHit {
+        private final LivingEntity target;
+        private final DamageSource source;
+        private LivingAttackEvent attack;
+        private LivingHurtEvent hurt;
+        private LivingDamageEvent damage;
+
+        private PendingHit(LivingEntity target, DamageSource source) {
+            this.target = target;
+            this.source = source;
+        }
+
+        private boolean matches(LivingEntity entity, DamageSource damageSource) {
+            return target == entity && source == damageSource;
+        }
+
+        private boolean canceled() {
+            return (attack != null && attack.isCanceled())
+                    || (hurt != null && hurt.isCanceled())
+                    || (damage != null && damage.isCanceled());
+        }
+    }
+
+    @SubscribeEvent(receiveCanceled = true)
+    public static void onLivingAttack(LivingAttackEvent event) {
+        PendingHit hit = PENDING_HIT.get();
+        if (hit != null && hit.matches(event.getEntity(), event.getSource())) {
+            hit.attack = event;
+        }
+    }
+
+    @SubscribeEvent(receiveCanceled = true)
+    public static void onLivingHurt(LivingHurtEvent event) {
+        PendingHit hit = PENDING_HIT.get();
+        if (hit != null && hit.matches(event.getEntity(), event.getSource())) {
+            hit.hurt = event;
+        }
+    }
+
+    @SubscribeEvent(receiveCanceled = true)
+    public static void onLivingDamage(LivingDamageEvent event) {
+        PendingHit hit = PENDING_HIT.get();
+        if (hit != null && hit.matches(event.getEntity(), event.getSource())) {
+            hit.damage = event;
+        }
+    }
+
+    private static boolean applyHit(ServerPlayer player, LivingEntity target, float damage) {
+        PendingHit previous = PENDING_HIT.get();
+        PendingHit hit = new PendingHit(target, player.damageSources().playerAttack(player));
+        PENDING_HIT.set(hit);
+        try {
+            return target.hurt(hit.source, damage) && !hit.canceled();
+        } finally {
+            if (previous == null) {
+                PENDING_HIT.remove();
+            } else {
+                PENDING_HIT.set(previous);
+            }
+        }
     }
 
     private static void strike(ServerPlayer player, ItemStack stack, LivingEntity target,
@@ -360,7 +464,7 @@ public final class SpearEvents {
         state.resolving = true;
         state.targetUntil.put(target.getUUID(), clock + TARGET_COOLDOWN);
         try {
-            if (!target.hurt(player.damageSources().playerAttack(player), (float) damage)) {
+            if (!applyHit(player, target, (float) damage)) {
                 return;
             }
             player.setLastHurtMob(target);

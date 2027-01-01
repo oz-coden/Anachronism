@@ -15,9 +15,12 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+
+import java.util.ArrayList;
 
 public final class BreezeRoomFeature extends Feature<NoneFeatureConfiguration> {
     private static final ResourceLocation LOOT_TABLE =
@@ -25,6 +28,7 @@ public final class BreezeRoomFeature extends Feature<NoneFeatureConfiguration> {
     private static final int WALL_RADIUS = 5;
     private static final int INTERIOR_HEIGHT = 6;
     private static final int CHECK_RADIUS = WALL_RADIUS + 1;
+    private static final int MIN_CAVE_SPACES = 6;
     private static final int WRITE_FLAGS = Block.UPDATE_CLIENTS;
 
     public BreezeRoomFeature() {
@@ -65,13 +69,15 @@ public final class BreezeRoomFeature extends Feature<NoneFeatureConfiguration> {
             return false;
         }
 
-        if (!validateVolume(level, center)) {
+        if (y > level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,
+                center.getX(), center.getZ()) - 12) {
             return false;
         }
 
+        // Reject solid terrain before the more expensive volume inspection.
         RandomSource random = context.random();
         Entrance entrance = findEntrance(level, center, random);
-        if (entrance == null) {
+        if (entrance == null || !validateVolume(level, center)) {
             return false;
         }
 
@@ -175,36 +181,77 @@ public final class BreezeRoomFeature extends Feature<NoneFeatureConfiguration> {
 
     private static Entrance findEntrance(WorldGenLevel level, BlockPos center,
                                          RandomSource random) {
-        Entrance selected = null;
-        int candidates = 0;
+        ArrayList<Entrance> candidates = new ArrayList<>();
         for (Direction outward : Direction.Plane.HORIZONTAL) {
             Direction tangent = outward.getClockWise();
             for (int offset = -3; offset <= 3; offset++) {
                 BlockPos door = center.relative(outward, WALL_RADIUS)
                         .relative(tangent, offset);
                 BlockPos outside = door.relative(outward);
-                BlockPos footing = outside.below();
-                BlockState ground = level.getBlockState(footing);
-                if (ground.hasBlockEntity() || !ground.getFluidState().isEmpty()
-                        || !ground.isFaceSturdy(level, footing, Direction.UP)) {
-                    continue;
-                }
-
-                // Connect to existing dry cave space instead of a sealed wall.
-                if (!level.getBlockState(outside).isAir()
-                        || !level.getBlockState(outside.above()).isAir()
-                        || !level.getBlockState(outside.above(2)).isAir()) {
-                    continue;
-                }
-
-                // Reservoir sampling gives every valid doorway equal probability.
-                candidates++;
-                if (random.nextInt(candidates) == 0) {
-                    selected = new Entrance(door, outward);
+                if (canStand(level, outside)
+                        && level.getBlockState(outside.above(2)).isAir()) {
+                    candidates.add(new Entrance(door, outward));
                 }
             }
         }
-        return selected;
+
+        // Random order keeps valid doorways equiprobable without probing them all.
+        while (!candidates.isEmpty()) {
+            Entrance candidate = candidates.remove(random.nextInt(candidates.size()));
+            BlockPos outside = candidate.door().relative(candidate.outward());
+            if (hasCaveSpace(level, center, outside)) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    private static boolean canStand(WorldGenLevel level, BlockPos pos) {
+        if (pos.getY() <= level.getMinBuildHeight()
+                || pos.getY() >= level.getMaxBuildHeight() - 1
+                || !level.getBlockState(pos).isAir()
+                || !level.getBlockState(pos.above()).isAir()) {
+            return false;
+        }
+        BlockPos footing = pos.below();
+        BlockState ground = level.getBlockState(footing);
+        return !ground.hasBlockEntity() && ground.getFluidState().isEmpty()
+                && ground.isFaceSturdy(level, footing, Direction.UP);
+    }
+
+    private static boolean hasCaveSpace(WorldGenLevel level, BlockPos center,
+                                        BlockPos outside) {
+        ArrayList<BlockPos> reached = new ArrayList<>(MIN_CAVE_SPACES);
+        reached.add(outside);
+        for (int i = 0; i < reached.size(); i++) {
+            BlockPos current = reached.get(i);
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                BlockPos adjacent = current.relative(direction);
+                // Treat chunk edges and the entire future room footprint as walls.
+                if ((adjacent.getX() >> 4) != (center.getX() >> 4)
+                        || (adjacent.getZ() >> 4) != (center.getZ() >> 4)
+                        || (Math.abs(adjacent.getX() - center.getX()) <= WALL_RADIUS
+                        && Math.abs(adjacent.getZ() - center.getZ()) <= WALL_RADIUS)) {
+                    continue;
+                }
+                for (int dy = -1; dy <= 1; dy++) {
+                    BlockPos next = adjacent.above(dy);
+                    if (reached.contains(next) || !canStand(level, next)) {
+                        continue;
+                    }
+                    // A one-block step needs clearance above the lower position.
+                    if (dy != 0 && !level.getBlockState(
+                            (dy > 0 ? current : next).above(2)).isAir()) {
+                        continue;
+                    }
+                    reached.add(next);
+                    if (reached.size() >= MIN_CAVE_SPACES) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean writeBlock(WorldGenLevel level, BlockPos pos,

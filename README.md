@@ -2,7 +2,7 @@
 
 Minecraft Java Edition 1.20.1 向けに、後続バージョンの建材や装備を選んで移植する Forge Mod です。
 
-## 0.1.0-alpha.4
+## 0.1.0-alpha.5
 
 Minecraft 1.20.1 と Forge 47.3.0 を対象にしています。クライアントとサーバーの両方の mods ディレクトリに同じ Jar を配置してください。初期版のため、新規ワールドでの試用を推奨します。
 
@@ -13,7 +13,7 @@ Minecraft 1.20.1 と Forge 47.3.0 を対象にしています。クライアン�
 
 ## 位置表示・自然生成・装飾
 
-- プレイヤーロケーターは同じディメンションの対象プレイヤーを最大32人まで表示します。位置情報の共有を望まないサーバーでは、起動前にワールド内の serverconfig/anachronism-locator-server.toml で [locator] の enabled を false にするか、ゲーム内で `/gamerule anachronismLocator false` を実行してください。optOutUuids に指定したプレイヤーは表示対象から外れます。他Modの非表示機能との互換性は保証されません。
+- プレイヤーロケーターは同じディメンションの対象プレイヤーを最大32人まで表示します。位置情報の共有を望まないサーバーでは、起動前にワールド内の serverconfig/anachronism-locator-server.toml で [locator] の enabled を false にするか、ゲーム内で `/gamerule anachronismLocator false` を実行してください。optOutUuids に指定したプレイヤーは表示対象から外れます。alpha.5 からこの設定はサーバー起動時にのみ読み込み、除外リストをクライアントに送信しません。設定ファイルを変更したらサーバーを再起動してください。他Modの非表示機能との互換性は保証されません。
 - 森林などの倒木と落ち葉は config/anachronism-nature.toml の enableFallenLogs と enableLeafLitter で個別に設定できます。葉を製錬しても落ち葉を入手できます。同じ場所に4枚まで重ねられます。
 - 紙とレンガブロック、または紙とツタを組み合わせると旗の模様を作れます。従来の機織り機の選択肢は維持しています。
 - 横に並べた同色の羊毛2個の上に糸を2個置くと、クッションを2個作れます。設置後にメインハンドで右クリックして座ります。

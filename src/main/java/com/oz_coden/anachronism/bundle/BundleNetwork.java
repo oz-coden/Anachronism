@@ -23,7 +23,8 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class BundleNetwork {
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2";
+    private static final Map<ServerPlayer, Permit> PERMITS = new WeakHashMap<>();
     private static final int CYCLE_MESSAGE = 0;
     private static final int COOLDOWN_TICKS = 2;
 
@@ -57,6 +58,8 @@ public final class BundleNetwork {
                 CycleRequest::decode,
                 BundleNetwork::receive,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(1, Intent.class, Intent::encode, Intent::decode,
+                BundleNetwork::receiveIntent, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         registered = true;
     }
 
@@ -174,6 +177,86 @@ public final class BundleNetwork {
                 && BundleKit.isBundle(stack) && BundleStore.contents(stack).size() > 1
                 && slot.mayPickup(player)
                 && slot.mayPlace(stack);
+    }
+
+    private record Intent(int menu, int state, int slot, boolean cursor, int item,
+                          int selected, int tagHash) {
+        static Intent of(AbstractContainerMenu menu, Slot slot, boolean cursor, ItemStack bag) {
+            return new Intent(menu.containerId, menu.getStateId(), slot.index, cursor,
+                    net.minecraft.world.item.Item.getId(bag.getItem()), BundleStore.selected(bag),
+                    java.util.Objects.hashCode(bag.getTag()));
+        }
+
+        static void encode(Intent value, FriendlyByteBuf out) {
+            out.writeInt(value.menu).writeInt(value.state).writeInt(value.slot)
+                    .writeBoolean(value.cursor).writeInt(value.item)
+                    .writeInt(value.selected).writeInt(value.tagHash);
+        }
+
+        static Intent decode(FriendlyByteBuf in) {
+            if (in.readableBytes() != 25) {
+                in.skipBytes(in.readableBytes());
+                return new Intent(-1, -1, -1, false, -1, -1, 0);
+            }
+            return new Intent(in.readInt(), in.readInt(), in.readInt(), in.readBoolean(),
+                    in.readInt(), in.readInt(), in.readInt());
+        }
+    }
+
+    private record Permit(AbstractContainerMenu menu, Intent intent, int tick) {
+    }
+
+    private static void receiveIntent(Intent intent, Supplier<NetworkEvent.Context> supplier) {
+        NetworkEvent.Context context = supplier.get();
+        context.setPacketHandled(true);
+        if (context.getDirection() != NetworkDirection.PLAY_TO_SERVER
+                || intent.menu < 0 || intent.state < 0 || intent.state > 0x7FFF
+                || intent.slot < 0 || intent.selected < 0 || intent.selected >= 64) {
+            return;
+        }
+        context.enqueueWork(() -> {
+            ServerPlayer player = context.getSender();
+            if (player == null) {
+                return;
+            }
+            PERMITS.remove(player);
+            AbstractContainerMenu menu = player.containerMenu;
+            if (menu.containerId == intent.menu && menu.getStateId() == intent.state
+                    && intent.slot < menu.slots.size() && player.isAlive()
+                    && !player.isSpectator() && !player.isRemoved() && !player.isSleeping()
+                    && menu.stillValid(player)) {
+                PERMITS.put(player, new Permit(menu, intent, player.tickCount));
+            }
+        });
+    }
+
+    // The client item hook runs before vanilla sends its container-click packet.
+    // Never perform an inventory mutation in the intent handler.
+    static boolean authorizeExtraction(Player player, Slot slot, ItemStack bag, boolean cursor) {
+        AbstractContainerMenu menu = player.containerMenu;
+        if (player.level().isClientSide && player.isCreative()
+                && (slot.index < 0 || slot.index >= menu.slots.size()
+                    || menu.getSlot(slot.index) != slot)) {
+            // Creative inventory delegates clicks to the underlying inventory menu.
+            return true;
+        }
+        Permit permit = player instanceof ServerPlayer serverPlayer
+                ? PERMITS.remove(serverPlayer) : null;
+        if (slot.index < 0 || slot.index >= menu.slots.size()
+                || menu.getSlot(slot.index) != slot || !slot.isActive()
+                || (cursor ? menu.getCarried() != bag || !slot.getItem().isEmpty()
+                           : slot.getItem() != bag || !menu.getCarried().isEmpty())) {
+            return false;
+        }
+        Intent intent = Intent.of(menu, slot, cursor, bag);
+        if (player.level().isClientSide) {
+            CHANNEL.sendToServer(intent);
+            return true;
+        }
+        return permit != null && permit.menu == menu && permit.intent.equals(intent)
+                && Integer.compareUnsigned(player.tickCount - permit.tick, 2) <= 0
+                && player.isAlive() && !player.isRemoved() && !player.isSpectator()
+                && !player.isSleeping() && menu.stillValid(player);
     }
 
     private record CycleRequest(int containerId, int stateId, int slot, int delta) {

@@ -13,11 +13,11 @@ import net.minecraftforge.fml.common.Mod;
 /** Only the distance below the launch point counts on the first landing. */
 @Mod.EventBusSubscriber(modid = "anachronism")
 public final class WindLanding {
-    private record Launch(double y, long tick, ResourceKey<Level> dimension) {}
+    private record Launch(double y, long tick, ResourceKey<Level> dimension, boolean airborne) {}
     private static final WeakHashMap<ServerPlayer, Launch> launches = new WeakHashMap<>();
 
     static void begin(ServerPlayer player) {
-        launches.put(player, new Launch(player.getY(), player.level().getGameTime(), player.level().dimension()));
+        launches.put(player, new Launch(player.getY(), player.level().getGameTime(), player.level().dimension(), !player.onGround()));
     }
 
     @SubscribeEvent
@@ -36,7 +36,9 @@ public final class WindLanding {
         Launch launch = launches.get(player);
         if (launch == null) return;
         long elapsed = player.level().getGameTime() - launch.tick();
-        if (elapsed > 600 || (elapsed > 1 && player.onGround()) || !player.isAlive()
+        if (!player.onGround() && !launch.airborne())
+            launches.put(player, new Launch(launch.y(), launch.tick(), launch.dimension(), true));
+        if (elapsed > 600 || ((launch.airborne() || elapsed > 10) && player.onGround()) || !player.isAlive()
                 || player.isInWater() || player.isPassenger() || player.getAbilities().flying
                 || player.isFallFlying() || player.onClimbable()) launches.remove(player);
     }
