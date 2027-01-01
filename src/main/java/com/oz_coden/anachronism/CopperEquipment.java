@@ -1,4 +1,4 @@
-package anachronism;
+package com.oz_coden.anachronism;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ArmorItem;

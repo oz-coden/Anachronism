@@ -1,4 +1,4 @@
-package anachronism.combat;
+package com.oz_coden.anachronism.combat;
 
 /**
  * Standalone tests for SpearMath. No external test framework required.

@@ -1,4 +1,4 @@
-package anachronism;
+package com.oz_coden.anachronism;
 
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;

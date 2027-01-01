@@ -1,4 +1,4 @@
-package anachronism;
+package com.oz_coden.anachronism;
 
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;

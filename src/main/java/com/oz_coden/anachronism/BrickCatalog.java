@@ -1,4 +1,4 @@
-package anachronism;
+package com.oz_coden.anachronism;
 
 import java.util.HashSet;
 import java.util.Objects;

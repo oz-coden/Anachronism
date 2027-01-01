@@ -27,7 +27,7 @@ jar.finalizedBy('reobfJar')
     def checkMath = tasks.register("run${suite}", JavaExec) {
         dependsOn testClasses
         classpath = sourceSets.test.runtimeClasspath
-        mainClass = "anachronism.combat.${suite}"
+        mainClass = "com.oz_coden.anachronism.combat.${suite}"
     }
     tasks.named('check') { dependsOn checkMath }
 }

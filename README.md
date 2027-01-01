@@ -23,7 +23,7 @@ gradle build
 ビルドには戦闘計算のテストが含まれます。計算部分だけを検証する場合は、リポジトリ直下で次のコマンドを実行できます。
 
 ```sh
-javac --release 17 -d out src/main/java/anachronism/combat/MaceMath.java src/main/java/anachronism/combat/SpearMath.java src/test/java/anachronism/combat/MaceMathTest.java src/test/java/anachronism/combat/SpearMathTest.java
-java -cp out anachronism.combat.MaceMathTest
-java -cp out anachronism.combat.SpearMathTest
+javac --release 17 -d out src/main/java/com/oz_coden/anachronism/combat/MaceMath.java src/main/java/com/oz_coden/anachronism/combat/SpearMath.java src/test/java/com/oz_coden/anachronism/combat/MaceMathTest.java src/test/java/com/oz_coden/anachronism/combat/SpearMathTest.java
+java -cp out com.oz_coden.anachronism.combat.MaceMathTest
+java -cp out com.oz_coden.anachronism.combat.SpearMathTest
 ```

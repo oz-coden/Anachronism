@@ -1,4 +1,4 @@
-package anachronism.combat;
+package com.oz_coden.anachronism.combat;
 
 /**
  * Pure mathematical helpers for prototype spear combat.

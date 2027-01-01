@@ -1,4 +1,4 @@
-package anachronism.combat;
+package com.oz_coden.anachronism.combat;
 
 public final class MaceMath {
     private MaceMath() {

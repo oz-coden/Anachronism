@@ -1,4 +1,4 @@
-package anachronism;
+package com.oz_coden.anachronism;
 
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
