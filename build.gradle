@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.oz_coden.anachronism'
-version = '0.1.0-alpha.2'
+version = '0.1.0-alpha.3'
 base.archivesName = 'anachronism-1.20.1'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -23,7 +23,7 @@ tasks.withType(JavaCompile).configureEach {
 
 jar.finalizedBy('reobfJar')
 
-['MaceMathTest', 'SpearMathTest'].each { suite ->
+['MaceMathTest', 'SpearMathTest', 'CombatMathChecks'].each { suite ->
     def checkMath = tasks.register("run${suite}", JavaExec) {
         dependsOn testClasses
         classpath = sourceSets.test.runtimeClasspath

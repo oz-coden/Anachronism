@@ -1,4 +1,8 @@
 package com.oz_coden.anachronism;
+import com.oz_coden.anachronism.bundle.BundleKit;
+import com.oz_coden.anachronism.combat.CombatKit;
+import com.oz_coden.anachronism.wind.WindKit;
+import com.oz_coden.anachronism.world.RoomKit;
 import com.oz_coden.anachronism.future.*;
 
 import net.minecraftforge.fml.common.Mod;
@@ -30,6 +34,10 @@ public final class Anachronism {
         CrafterKit.register(bus);
         ShelfKit.register(bus);
         StrawBeds.register(bus);
+        BundleKit.register(bus);
+        CombatKit.register(bus);
+        WindKit.register(bus);
+        RoomKit.register(bus);
         var tabs = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
         tabs.register("main", () -> CreativeModeTab.builder()
                 .title(Component.literal("Anachronism"))
@@ -41,6 +49,9 @@ public final class Anachronism {
                     CrafterKit.display(output);
                     ShelfKit.display(output);
                     StrawBeds.display(output);
+                    BundleKit.display(output);
+                    CombatKit.display(output);
+                    WindKit.display(output);
                 }).build());
         tabs.register(bus);
     }

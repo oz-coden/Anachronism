@@ -84,6 +84,7 @@ public class Art {
             }
             write(path);
         }
+        gear();
         var list = new File(args[0],"textures.list").toPath();
         for(String path : java.nio.file.Files.readAllLines(list)){
             if(!new File(root,path+".png").exists()) metal(path);
@@ -135,5 +136,64 @@ public class Art {
             dot(x,y,c,shade+rng.nextInt(19)-9);
         }
         write(path);
+    }
+    static void gear() throws Exception {
+        String[] dyes="plain white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black".split(" ");
+        int[] rgb={0xa66443,0xeaeaea,0xef8329,0xc553bd,0x66bbee,0xe6c731,0x87bf36,0xee8aac,0x656878,0xaaa9a3,0x279397,0x874ab5,0x445fb9,0x825339,0x60812f,0xc43d37,0x39333d};
+        for(int i=0;i<rgb.length;i++){
+            start(16,16);
+            for(int y=2;y<=14;y++)for(int x=1;x<15;x++){
+                int dx=Math.abs(2*x-15);
+                if(dx>(y<5?13-y*2:y==5?7:y<9?2*y-5:y<13?13:37-2*y))continue;
+                int c=y==5||x==9&&y<10&&y>5?0xeac288:rgb[i];
+                dot(x,y,c,(x<7?32:0)-dx*2-(y>=13?42:0));
+            }
+            write("item/"+(i==0?"":dyes[i]+"_")+"bundle");
+        }
+        String[] names="wooden stone copper iron golden diamond netherite".split(" ");
+        int[] colors={0xb8844f,0x989795,0xe08151,0xdddde1,0xffcc40,0x46e3d0,0x66596e};
+        for(int i=0;i<names.length;i++){
+            start(16,16);
+            for(int x=0;x<16;x++)for(int y=0;y<16;y++){
+                int side=x+y-15, t=x-y;
+                if(Math.abs(side)<=(t>=5&&t<11?2:1))
+                    dot(x,y,t>=5?colors[i]:t>=2?0x564439:0x986239,-side*29);
+            }
+            write("item/"+names[i]+"_spear");
+        }
+        for(String name:"mace heavy_core wind_charge breeze_rod ominous_bottle".split(" ")){
+            start(16,16);
+            for(int x=0;x<16;x++)for(int y=0;y<16;y++){
+                int a=x-8,b=y-8,r=a*a+b*b,c=0x92c6f3;
+                if(name.equals("wind_charge")){
+                    if(r>46||r<7||r<25&&a*b>0)continue;
+                    c=r>32?0x80a9da:0xd3efff;
+                }else if(name.equals("ominous_bottle")){
+                    if(y<1||y<6&&Math.abs(a)>2||y>=6&&a*a+(b-2)*(b-2)>26)continue;
+                    c=y<3?0xb57952:y<9?0x89adc2:0x33405e;
+                }else{
+                    boolean core=name.equals("heavy_core");
+                    int edge=Math.max(Math.abs(a-(core?0:2)),Math.abs(b+(core?0:3)));
+                    if(!name.equals("breeze_rod")&&edge<=(core?5:4))
+                        c=edge<2?0x879ac2:edge==3?0xadb9ca:0x515e79;
+                    else if(core||Math.abs(a+b+1)>1||x<1||x>14)continue;
+                }
+                dot(x,y,c,-3*(a+b)+(x%3==0?12:0));
+            }
+            write("item/"+name);
+        }
+        for(String folder:new String[]{"item/","entity/horse/armor/"}){
+            boolean icon=folder.startsWith("item");
+            tile=ImageIO.read(new File(root,folder+(icon?"copper_horse_armor":"horse_armor_copper")+".png"));
+            for(int y=0;y<tile.getHeight();y++)for(int x=0;x<tile.getWidth();x++){
+                int v=tile.getRGB(x,y);
+                if((v>>>24)!=0)dot(x,y,0x55465b,((v>>16)&255)/2-85);
+            }
+            write(folder+(icon?"netherite_horse_armor":"horse_armor_netherite"));
+        }
+        start(64,64);
+        for(int y=0;y<64;y++)for(int x=0;x<64;x++)
+            dot(x,y,y%8<2?0xc3edfa:0x7f91c3,(x%8)*4-y%8*5);
+        write("entity/breeze");
     }
 }

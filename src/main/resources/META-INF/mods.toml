@@ -4,7 +4,7 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="anachronism"
-version="0.1.0-alpha.2"
+version="0.1.0-alpha.3"
 displayName="Anachronism"
 description='''Selected building blocks and equipment for Minecraft 1.20.1.'''
 

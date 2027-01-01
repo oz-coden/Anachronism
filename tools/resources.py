@@ -138,10 +138,10 @@ for code,labels in lang.items():
     asset('lang/'+code,labels)
 assert len(blocks)==len(set(blocks))==29
 
-import data, models, machines, recipes
+import data, models, machines, recipes, gear, gear_models, wind_loot
 pickaxe = out / 'data/minecraft/tags/blocks/mineable/pickaxe.json'
 original = json.loads(pickaxe.read_text())['values']
-for generator in (data, models, machines, recipes):
+for generator in (data, models, machines, recipes, gear, gear_models, wind_loot):
     generator.generate(out)
 merged = json.loads(pickaxe.read_text())
 merged['values'] = sorted(set(original + merged['values']))

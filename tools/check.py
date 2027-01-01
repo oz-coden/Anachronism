@@ -10,9 +10,11 @@ with ZipFile(sys.argv[1]) as jar:
     prefix = 'assets/anachronism/'
     ja = data[prefix+'lang/ja_jp.json']
     assert ja.keys() == data[prefix+'lang/en_us.json'].keys()
-    ids = {k.split('.')[-1] for k in ja}
-    assert len(ids) == 127
+    ids = {k.split('.')[-1] for k in ja if k.startswith(('block.', 'item.'))}
+    assert len(ids) == 158
     for k in ja:
+        if not k.startswith(('block.', 'item.')):
+            continue
         item = k.split('.')[-1]
         if item != "copper_wall_torch": assert prefix+'models/item/'+item+'.json' in data
         if k.startswith('block.'):
@@ -29,16 +31,16 @@ with ZipFile(sys.argv[1]) as jar:
                     path = v.split(':')[1]
                     if key in ('model','parent'):
                         assert prefix+'models/'+path+'.json' in data, path
-                    elif '/' in path:
+                    elif '/' in path and key not in ('tag', 'name'):
                         assert prefix+'textures/'+path+'.png' in names, path
                     else:
-                        assert path in ids, path
+                        assert path in ids or path in {'bundle_dye', 'breeze_room', 'breeze'}, path
                 inspect(v)
 
     for obj in data.values():
         inspect(obj)
     recipes = [v for n,v in data.items() if '/recipes/' in n]
-    assert len(recipes)==183
+    assert len(recipes)==195
     assert sum(r['type']=='minecraft:stonecutting' for r in recipes)==61
     assert all('com/oz_coden/anachronism/' + c + '.class' in names
                for c in ['Anachronism','ExtraMasonry','BrickCatalog','CopperEquipment'])
