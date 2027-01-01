@@ -45,8 +45,28 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.8'
+      - name: Fetch pinned Forge development inputs
+        run: |
+          set -euo pipefail
+          repo="$RUNNER_TEMP/forge-inputs"
+          fetch() {
+            local path="$1" digest="$2"
+            mkdir -p "$repo/$(dirname "$path")"
+            for base in https://maven.minecraftforge.net https://files.minecraftforge.net/maven; do
+              if curl -fLsS --retry 2 --max-time 90 "$base/$path" -o "$repo/$path" &&
+                echo "$digest  $repo/$path" | sha256sum -c -; then
+                return 0
+              fi
+            done
+            return 1
+          }
+          forge=net/minecraftforge/forge/1.20.1-47.3.0/forge-1.20.1-47.3.0
+          fetch "$forge-userdev.jar" e6d545fa88b8cf93bfacf1d61effa06e22180f575b93aff5e58c9767fca0e92a
+          fetch "$forge-universal.jar" a3c07e6b33fe8a4b42fdb4841a37e3ffda62797366c7050c481d799d6d35831c
+          fetch de/oceanlabs/mcp/mcp_config/1.20.1-20230612.114412/mcp_config-1.20.1-20230612.114412.zip f46d1050d8bed9046886b90a0d2fb80b4c6b5120fc35d32e5d37498dbe0a6d2a
+          echo "FORGE_MIRROR_DIR=$repo" >> "$GITHUB_ENV"
       - name: Build and check Forge jar
-        run: gradle --info --console=plain --no-daemon -Dorg.gradle.internal.http.connectionTimeout=15000 -Dorg.gradle.internal.http.socketTimeout=45000 --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3G clean build --stacktrace
+        run: gradle --info --console=plain --no-daemon -Dorg.gradle.internal.http.connectionTimeout=15000 -Dorg.gradle.internal.http.socketTimeout=45000 --max-workers=4 -Dorg.gradle.jvmargs=-Xmx3G clean build --stacktrace
       - name: Stage verified distribution
         env:
           VERSION: ${{ steps.version.outputs.version }}

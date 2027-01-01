@@ -1,6 +1,6 @@
 plugins {
     id 'java'
-    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+    id 'net.minecraftforge.gradle' version '6.0.54'
 }
 
 group = 'com.oz_coden.anachronism'
@@ -9,7 +9,13 @@ base.archivesName = 'anachronism-1.20.1'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-repositories { mavenCentral() }
+repositories {
+    if (System.getenv('FORGE_MIRROR_DIR')) {
+        maven { url = uri(System.getenv('FORGE_MIRROR_DIR')) }
+    }
+    mavenCentral()
+    maven { url = 'https://maven.minecraftforge.net/' }
+}
 
 minecraft {
     mappings channel: 'official', version: '1.20.1'
