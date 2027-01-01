@@ -122,6 +122,34 @@ jobs:
           fi
           flags=()
           if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
+          cat > notes.md <<'NOTES'
+          Minecraft Java 1.20.1 · Forge 47.3.0 · Java 17
+
+          Install the same JAR on the client and server. Back up existing worlds before upgrading.
+
+          クライアントとサーバーの両方に同じ Jar を導入してください。更新前にワールドのバックアップを推奨します。
+          NOTES
+          if [[ "$VERSION" == 0.1.0 ]]; then
+            flags+=(--latest)
+            cat >> notes.md <<'NOTES'
+
+          ## Anachronism 0.1.0
+
+          初の正式版です。β2 からゲーム内の仕様変更はありません。
+
+          - 銅・凝灰岩などの建材、自動作業台、棚、染色できるバンドル
+          - メイスと槍、ウィンドチャージ、ブリーズのスポナー部屋
+          - 日本語・英語に対応。追加リソースパックなしで動作します。
+
+          銅ゴーレムは実験機能で、初期設定では無効です。マルチプレイと他 Mod との組み合わせは検証範囲が限られています。
+
+          This first stable release retains beta.2 gameplay. Copper golems remain experimental and disabled by default. Multiplayer and mod compatibility testing is limited.
+          NOTES
+          fi
           gh release create "$tag" "$jar" "$jar.sha256" --target "$GITHUB_SHA" \
             --title "Anachronism $VERSION" "${flags[@]}" \
-            --notes "Minecraft Java 1.20.1 · Forge 47.3.0 · Java 17. Install the same JAR on the client and server. Back up existing worlds before upgrading."
+            --notes-file notes.md
+          gh release view "$tag" --json isPrerelease,assets,url
+          if [[ "$VERSION" == 0.1.0 ]]; then
+            gh api "repos/$GH_REPO/releases/latest" --jq '.tag_name'
+          fi
